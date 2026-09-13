@@ -24,5 +24,5 @@ export const OBLIQUITY_J2000_DEG = 84_381.406 / 3600
 /** 태양 중력 상수 GM, km³/s² */
 export const GM_SUN_KM3_S2 = 1.32712440018e11
 
-/** TT − UTC, 초 = 32.184 + 윤초 37 (2017년 이후 변동 없음) */
-export const TT_MINUS_UTC_SECONDS = 69.184
+/** 태양 중력 상수 GM, AU³/일² — 상태 벡터에서 궤도 요소를 구할 때 쓴다 */
+export const GM_SUN_AU3_D2 = (GM_SUN_KM3_S2 * SECONDS_PER_DAY ** 2) / AU_KM ** 3

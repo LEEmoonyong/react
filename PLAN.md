@@ -51,7 +51,7 @@ React + Three.js로 만드는 교육용 3D 우주 시뮬레이터입니다. 두 
 | 3D | `three` + `@react-three/fiber` v9 + `@react-three/drei` | 선언적 씬 그래프, `useFrame` 루프, `CameraControls`·`Line`·`Html` 제공 |
 | 후처리 | `@react-three/postprocessing` | 태양 Bloom |
 | 상태 | `zustand` | Canvas 안팎에서 리렌더링 없이 공유 |
-| 천체력 | 직접 구현한 케플러 엔진 + `astronomy-engine`(달, 명왕성, 테스트 기준값) | 계산 과정이 교육 내용, 소천체·외계행성에 재사용 |
+| 천체력 | **혼합**: 서기 1000–3000년은 `astronomy-engine`, 그 밖은 JPL Standish Table 2, 소천체는 Horizons 다중 시점 요소 | 기간마다 더 정확한 쪽을 쓴다(§4.2 실측표). 케플러 계산은 궤도선과 교육용 설명에 계속 쓰고, 소천체·외계행성 확장에도 재사용 |
 | 카메라 입력 | **직접 구현한 `FreeFlyControls`**(Pointer Lock API + `KeyboardEvent.code`) | drei `PointerLockControls`는 롤(roll)·거리 비례 속도·기준 좌표계 잠금을 지원하지 않음 |
 | 별·별자리 데이터 | d3-celestial 데이터셋(별, 별자리 선, 별자리 이름; BSD-3) | 적경/적위 좌표의 GeoJSON이라 변환이 간단 |
 | 폰트 | Pretendard(한글 UI) + DSEG7(시각 표시용 디지털 숫자), 모두 OFL, 로컬 호스팅 | 한글 가독성, 레퍼런스 같은 디지털 시계 느낌 |
@@ -127,13 +127,16 @@ src/
   main.jsx
   App.jsx                      # Canvas + UI 오버레이 레이아웃
   astro/
-    constants.js               # AU, c, GM_sun, J2000, 황도경사, ΔT
-    time.js                    # dateToJD, jdToDate, centuriesSinceJ2000, utcToTT
-    kepler.js                  # elementsAt, solveKepler, orbitalToEcliptic, propagateMeanMotion
-    rotation.js                # IAU 자전축, 본초자오선 각, 지구 GMST
-    frames.js                  # 적도 ⇄ 황도, raDecToVector, eclipticToScene
-    moon.js                    # astronomy-engine 래퍼 (달, 명왕성)
-    derived.js                 # 거리, vis-viva 속도, 진근점이각, 빛 도달 시간
+    constants.js               # AU, c, GM_sun, J2000, 황도경사
+    math.js                    # 각도 정규화, 벡터 길이·사이각
+    time.js                    # JD ⇄ Date·달력(율리우스력/그레고리력), ΔT, UT→TT, 세기 수
+    kepler.js                  # elementsAt, solveKepler, orbitalPlaneToEcliptic, standishPosition, propagateMeanMotion
+    ephemeris.js               # 천체 id → 태양 중심 위치, 궤도선 요소, 계산 방식·정확도 등급
+    orbitElements.js           # 위치·속도 → 접촉 궤도 요소 (궤도선용)
+    astronomyEngine.js         # astronomy-engine 래퍼 (명왕성, 달)
+    rotation.js                # IAU 자전축, 본초자오선 각, 지구 GMST (5단계)
+    frames.js                  # 적도 ⇄ 황도, raDecToVector, toSpherical, eclipticToScene
+    derived.js                 # vis-viva 속도, 공전 주기, 근일점·원일점, 진근점이각, 빛 도달 시간
     __tests__/
   camera/
     math/
@@ -152,6 +155,8 @@ src/
     usePointerLock.js
   data/
     bodies.js                  # 물리·궤도·자전·텍스처·색상·라벨 우선순위
+    planetElements.js          # JPL Standish Table 1·2a·2b
+    smallBodyElements.js       # Horizons 다중 시점 궤도 요소 (스크립트가 생성)
     content.ko.js              # 천체별 교육용 설명
     constellations.ko.js       # IAU 88개 별자리 한글 이름
     sky/                       # 별, 별자리 선 JSON (빌드 시 경량화)
@@ -184,6 +189,8 @@ src/
     HelpOverlay.jsx  SettingsPanel.jsx
 public/
   textures/  fonts/            # Pretendard, DSEG7
+scripts/
+  fetch-small-body-elements.mjs  # Horizons에서 소천체 궤도 요소를 받아 data 파일 생성
 ```
 
 ---
@@ -194,7 +201,9 @@ public/
 
 - 내부 시간은 **율리우스일(JD)**: `jd = date.getTime() / 86_400_000 + 2440587.5`.
 - `d = jd − 2451545.0`, `T = d / 36525`.
-- 궤도 요소는 TT 기준이므로 UTC에 ΔT(2026년 기준 약 69초)를 더합니다.
+- 궤도 요소는 TT 기준이므로 UT에 ΔT를 더합니다. ΔT는 JPL Horizons와 같은 모델
+  (Espenak–Meeus 다항식, 2017년 이후 고정; `astronomy-engine`의 `DeltaT_JplHorizons`)을 씁니다.
+  지금은 약 70초지만 서기 0년에는 약 3시간이라, 먼 과거에서는 무시할 수 없습니다.
 - 시간대는 표시에만 영향: UTC로 저장하고 `Intl.DateTimeFormat`의 `timeZone`
   (예: `Asia/Seoul`)으로 표시합니다.
 - 시계 상태: `{ jd, rate, paused, live }`. `rate`는 실제 1초 동안 흐르는 시뮬레이션 초이며,
@@ -231,7 +240,7 @@ const el = elementsAt(body.elements, T)          // a, e, I, L, varpi, Omega (�
 const omega = el.varpi - el.Omega
 let M = normalizeDeg180(el.L - el.varpi)         // Table 2: + b*T² + c*cos(fT) + s*sin(fT)
 // 케플러 방정식 E − e·sin E = M (뉴턴–랩슨, M·E는 라디안)
-let E = e < 0.8 ? M + e * Math.sin(M) : Math.PI
+let E = e < 0.8 ? M + e * Math.sin(M) : M + 0.85 * e * Math.sign(Math.sin(M))  // Danby 초기값
 for (let i = 0; i < 30; i++) {
   const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E))
   E -= dE
@@ -253,13 +262,37 @@ z = (sinω sinI) xp + (cosω sinI) yp
 `v = √(GM☉ · (2/r − 1/a))`, 진근점이각, 근일점·원일점 거리 `a(1 ∓ e)`,
 공전 주기 `P = 2π √(a³ / GM☉)`.
 
+**실측 정확도 (1단계 테스트 결과, 태양 중심 방향 오차)**
+
+| 행성 | Standish Table 1 최대 (1800–2050년) | Standish Table 2 최대 (기원전 2999–서기 2999년, 14개 날짜) | 같은 날짜의 astronomy-engine |
+|---|---|---|---|
+| 수성 | 25″ | 30″ | 서기 1000년 이후 ≤ 60″, 기원전 2900년 562″ |
+| 금성 | 24″ | 53″ | 서기 1000년 이후 ≤ 23″, 기원전 2900년 418″ |
+| 지구(EMB) | 27″ | 49″ | 서기 1000년 이후 ≤ 10″, 기원전 2900년 396″ |
+| 화성 | 97″ | 100″ | 서기 0년 이후 ≤ 20″, 기원전 2000년 360″ |
+| 목성 | 518″ (0.14°) | 545″ | 서기 0년 이후 ≤ 30″, 기원전 2900년 2021″ |
+| 토성 | 731″ (0.20°) | 1257″ (0.35°) | 서기 1000년 이후 ≤ 60″, 기원전 2900년 4139″ |
+| 천왕성 | 122″ | 1299″ | 전 기간 ≤ 77″ |
+| 해왕성 | 72″ | 322″ | 전 기간 ≤ 109″ |
+
+- 기준값: 1800–2050년은 `astronomy-engine`(이 기간 Horizons와 30″ 이내), 그 밖은 JPL Horizons(DE441).
+- Standish 오차는 근사식 자체의 한계입니다. 1800–2050년에는 `astronomy-engine`이 수~수십 배
+  정확하고(목성·토성 8″), 기원전으로 갈수록 Standish Table 2가 더 정확해집니다.
+- **결정: 혼합 방식(구현 완료)**. `heliocentricPosition`은 서기 1000–3000년에 `astronomy-engine`을,
+  그 밖에는 Table 2를 씁니다. 궤도선은 `osculatingElements`가 주는 그 순간의 접촉 궤도로 그리므로
+  천체가 궤도선 위에 정확히 놓입니다(테스트로 1e-9 AU 이내 확인). Standish 케플러 계산은 정보 패널의
+  "어떻게 계산하나요?"와 먼 과거·미래 계산에 계속 씁니다.
+
 ### 4.3 왜소행성과 달
 
-- **세레스, 에리스, 하우메아, 마케마케**: JPL SBDB의 접촉 궤도 요소(`a, e, i, Ω, ω, M₀`,
-  기준 epoch, 평균 운동 `n`)를 빌드 시 JSON으로 저장하고 `M = M₀ + n·(t − epoch)`로
-  전파합니다. 수십 년 범위의 시각화에는 충분하며, epoch에서 멀어질수록 정확도 안내를
-  표시합니다.
-- **명왕성**: 섭동이 커서 `astronomy-engine`의 명왕성 위치를 사용합니다.
+- **세레스, 에리스, 하우메아, 마케마케**: 궤도 요소 한 벌을 2체 문제로 전파하면 기준 시각에서
+  멀어질수록 섭동 오차가 쌓입니다(세레스는 36년 만에 3.5°). 그래서 JPL Horizons에서
+  1700–2300년의 접촉 궤도 요소를 세레스는 2년, 나머지는 10년 간격으로 받아 두고
+  (`scripts/fetch-small-body-elements.mjs`가 `data/smallBodyElements.js` 생성), 기준 시각이 가장
+  가까운 요소로 `M = M₀ + n·(t − epoch)` 전파합니다. Horizons 대비 실측 오차는 세레스 최대 144″,
+  에리스·하우메아·마케마케 4″ 이하입니다. 1700–2300년 밖은 정확도 안내를 표시합니다.
+- **명왕성**: 섭동이 커서 `astronomy-engine`의 명왕성 위치를 사용합니다. Horizons 대비 1991년
+  2″, 1811년 15″, 2191년 25″로 현재에서 멀어질수록 오차가 커집니다.
 - **달**: `astronomy-engine`의 `GeoMoon(date)`를 적도 → 황도 좌표로 회전해 사용합니다.
   갈릴레이 위성은 이후 `JupiterMoons()`.
 
@@ -681,7 +714,7 @@ useFrame((_, rawDt) => {                         // priority -1: 천체 갱신 �
 | # | 단계 | 작업 | 완료 기준 |
 |---|---|---|---|
 | 0 ✅ | 환경 설정 | `git init`; `three @react-three/fiber @react-three/drei @react-three/postprocessing zustand astronomy-engine` 설치(`astronomy-engine`은 달·명왕성 계산에 실행 중 필요하므로 일반 의존성), 개발 의존성 `vitest`; React는 `~19.2.8`로 고정(R3F 9.7이 React 19.3 미만만 지원); 템플릿 정리; 폴더 구조 | `npm run dev`에 빈 Canvas, `npm test` 실행 |
-| 1 | 천문 엔진 | 시간·케플러·좌표 변환·파생 값, 8개 행성(Table 1/2) + 왜소행성 5개 | 1800–2050년 5년 간격에서 `astronomy-engine`과 황경 약 0.1° 이내 일치; 명왕성·세레스 위치도 기준값과 일치 |
+| 1 ✅ | 천문 엔진 | 시간·달력·ΔT, 케플러·좌표 변환·파생 값, 혼합 방식 천체력(행성 8개 + 왜소행성 5개), 접촉 궤도 요소, 소천체 데이터 생성 스크립트 | 혼합 방식이 Horizons와 150″ 이내(서기 1000–3000년); Standish 표는 §4.2 실측 오차 안에서 일치; 왜소행성은 Horizons 대비 세레스 180″·나머지 15″ 이내; 모든 천체가 자기 궤도선 위 1e-9 AU 이내; Meeus 달력 예제 16개 통과 |
 | 2 | 씬 골격 + 궤도 카메라 | 태양·행성 구체, 궤도선(Line2), `CameraControls`, 스케일 모드, 로그 깊이 버퍼 | 행성이 궤도선 위에 위치; 지구 거리 1월 초 ≈ 0.983 AU, 7월 초 ≈ 1.017 AU |
 | 3 | 시간 시스템과 시간 패널 | `simClock`, `SimulationDriver`, 달력 변환, `speedScale.js`, 시간 제어 패널 전체(§8.1), 날짜·시각 설정 창, `P` `[` `]` `M` `N` `T` 단축키 | 10분 켜 둬도 실시간 모드가 벽시계와 1초 이내 일치; 슬라이더 1년/초에서 지구가 초당 1바퀴; 과거로 방향 역재생; 1000년 전에서 [태양시 고정하기]를 누르면 한 프레임 안에 현재 시각·실시간으로 돌아오고 추적 중인 천체가 화면에 유지됨; [현재 시각]은 속도를 유지함; 서기 50년(0–99년 함정)·기원전 500년 입력이 올바른 JD로 변환; 1582-10-04(율리우스력)와 1582-10-15(그레고리력)의 JD 차이가 1일; 없는 날짜 경고; 1900·2100년에서 Table 2 + 안내 |
 | 4 | 하늘 표현 | 별(등급·색), 별자리 선·한글 이름, 은하수, 황도선·천구 적도, 무한 그리드, 거리 링 | 오리온자리 모양이 좌우 반전 없이 맞음; 지구에서 태양 방향을 보면 2026-09-10에 태양이 사자자리에 있음; 그리드가 확대·축소 시 자연스럽게 간격 전환 |
@@ -737,7 +770,8 @@ useFrame((_, rawDt) => {                         // priority -1: 천체 갱신 �
 | 데이터 | 출처 | 라이선스 / 비고 |
 |---|---|---|
 | 행성 궤도 요소 | JPL SSD Approximate Positions of the Planets | 미국 정부 공개 자료 |
-| 왜소행성·소천체 궤도 요소 | JPL SBDB API | 공개 자료, 빌드 시 JSON으로 저장 |
+| 왜소행성·소천체 궤도 요소 | JPL Horizons (다중 시점 접촉 궤도 요소) | 공개 자료, `scripts/fetch-small-body-elements.mjs`로 생성 |
+| 테스트 기준값 | JPL Horizons 위치 벡터 | 공개 자료, `src/astro/__tests__/fixtures/` |
 | 달·명왕성·테스트 기준값 | `astronomy-engine` | MIT |
 | 자전 모델 | IAU WGCCRE 보고서 | 논문 수치 |
 | 별·별자리 선·이름 | d3-celestial 데이터 | BSD-3-Clause (도입 시 재확인) |
