@@ -168,7 +168,8 @@ src/
   scene/
     SolarSystemCanvas.jsx
     SimulationDriver.jsx
-    bodies/  Sun.jsx  Planet.jsx  Earth.jsx  Rings.jsx  BodyMarker.jsx
+    SolarSystem.jsx            # 천체·궤도선 구성
+    bodies/  BodySphere.jsx → Planet.jsx  Earth.jsx  Rings.jsx  BodyMarker.jsx
     orbits/  OrbitPath.jsx     # 꼬리 페이드 셰이더
     sky/     StarField.jsx  ConstellationLines.jsx  ConstellationLabels.jsx
              MilkyWay.jsx   CelestialLines.jsx      # 황도선·천구 적도
@@ -184,6 +185,7 @@ src/
       RealtimeLockButton.jsx   # 태양시 고정하기 (즉시 현재 시각 복귀 + 실시간 고정)
       DateTimeDialog.jsx       # 날짜·시각 설정 창
       speedScale.js            # 슬라이더 눈금 ⇄ 시간 속도 (순수 함수, 테스트 대상)
+    DevToolbar.jsx             # 2단계 임시 조작판 (10단계에 정식 UI로 교체)
     InfoPanel.jsx  BodyList.jsx  SearchBox.jsx
     ToggleBar.jsx  CameraModeSwitch.jsx  Hud.jsx  Crosshair.jsx
     HelpOverlay.jsx  SettingsPanel.jsx
@@ -715,7 +717,7 @@ useFrame((_, rawDt) => {                         // priority -1: 천체 갱신 �
 |---|---|---|---|
 | 0 ✅ | 환경 설정 | `git init`; `three @react-three/fiber @react-three/drei @react-three/postprocessing zustand astronomy-engine` 설치(`astronomy-engine`은 달·명왕성 계산에 실행 중 필요하므로 일반 의존성), 개발 의존성 `vitest`; React는 `~19.2.8`로 고정(R3F 9.7이 React 19.3 미만만 지원); 템플릿 정리; 폴더 구조 | `npm run dev`에 빈 Canvas, `npm test` 실행 |
 | 1 ✅ | 천문 엔진 | 시간·달력·ΔT, 케플러·좌표 변환·파생 값, 혼합 방식 천체력(행성 8개 + 왜소행성 5개), 접촉 궤도 요소, 소천체 데이터 생성 스크립트 | 혼합 방식이 Horizons와 150″ 이내(서기 1000–3000년); Standish 표는 §4.2 실측 오차 안에서 일치; 왜소행성은 Horizons 대비 세레스 180″·나머지 15″ 이내; 모든 천체가 자기 궤도선 위 1e-9 AU 이내; Meeus 달력 예제 16개 통과 |
-| 2 | 씬 골격 + 궤도 카메라 | 태양·행성 구체, 궤도선(Line2), `CameraControls`, 스케일 모드, 로그 깊이 버퍼 | 행성이 궤도선 위에 위치; 지구 거리 1월 초 ≈ 0.983 AU, 7월 초 ≈ 1.017 AU |
+| 2 ✅ | 씬 골격 + 궤도 카메라 | 태양·행성·왜소행성 구체, 접촉 궤도선(Line2), `CameraControls`, 스케일 모드(교육용·실제), 로그 깊이 버퍼, 임시 조작판 | 모든 천체가 궤도선 위(테스트 1e-9 AU 이내); 교육용·실제 모드 전환과 카메라 이동 확인; 지구 거리 1월 초 ≈ 0.983 AU, 7월 초 ≈ 1.017 AU |
 | 3 | 시간 시스템과 시간 패널 | `simClock`, `SimulationDriver`, 달력 변환, `speedScale.js`, 시간 제어 패널 전체(§8.1), 날짜·시각 설정 창, `P` `[` `]` `M` `N` `T` 단축키 | 10분 켜 둬도 실시간 모드가 벽시계와 1초 이내 일치; 슬라이더 1년/초에서 지구가 초당 1바퀴; 과거로 방향 역재생; 1000년 전에서 [태양시 고정하기]를 누르면 한 프레임 안에 현재 시각·실시간으로 돌아오고 추적 중인 천체가 화면에 유지됨; [현재 시각]은 속도를 유지함; 서기 50년(0–99년 함정)·기원전 500년 입력이 올바른 JD로 변환; 1582-10-04(율리우스력)와 1582-10-15(그레고리력)의 JD 차이가 1일; 없는 날짜 경고; 1900·2100년에서 Table 2 + 안내 |
 | 4 | 하늘 표현 | 별(등급·색), 별자리 선·한글 이름, 은하수, 황도선·천구 적도, 무한 그리드, 거리 링 | 오리온자리 모양이 좌우 반전 없이 맞음; 지구에서 태양 방향을 보면 2026-09-10에 태양이 사자자리에 있음; 그리드가 확대·축소 시 자연스럽게 간격 전환 |
 | 5 | 자전과 기울기 | IAU 자전축, 자전, 지구 GMST | 하지에 태양 직하점 위도 ≈ +23.4°; 춘분 12:00 UTC에 직하점이 경도 0° 부근; 금성·천왕성 역자전 |

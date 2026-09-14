@@ -25,3 +25,27 @@ body,
   position: fixed;
   inset: 0;
 }
+
+/* 2단계 확인용 임시 조작판 */
+.dev-toolbar {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  gap: 8px;
+}
+
+.dev-toolbar button {
+  padding: 6px 12px;
+  border: 1px solid #2f4f70;
+  border-radius: 4px;
+  background: rgba(8, 16, 30, 0.7);
+  color: #cfe2f5;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dev-toolbar button:hover {
+  border-color: #4a7fb5;
+}
