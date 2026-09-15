@@ -49,3 +49,305 @@ body,
 .dev-toolbar button:hover {
   border-color: #4a7fb5;
 }
+
+/* ── 시간 제어 패널 ─────────────────────────────────────────────── */
+
+.time-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: #cfe2f5;
+  user-select: none;
+}
+
+.time-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+}
+
+.time-date {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.time-date:hover {
+  background: rgba(74, 127, 181, 0.18);
+}
+
+.time-year {
+  font-size: 34px;
+  font-weight: 300;
+  letter-spacing: 2px;
+  color: #eaf3ff;
+}
+
+.time-rest {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+}
+
+.time-monthday {
+  font-size: 17px;
+  color: #eaf3ff;
+}
+
+.time-clock {
+  font-size: 14px;
+  color: #7fb2e0;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-clock em {
+  font-style: normal;
+  margin-left: 2px;
+}
+
+.time-clock small {
+  margin-left: 6px;
+  color: #5f87ad;
+}
+
+.time-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.time-status strong {
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: #eaf3ff;
+}
+
+.time-status span {
+  color: #6f96bb;
+  font-size: 12px;
+}
+
+.time-blocks {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.time-block {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: rgba(9, 20, 36, 0.82);
+  border: 1px solid #1f466e;
+  color: #cfe2f5;
+  font: inherit;
+  font-size: 13px;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+}
+
+.time-playback button,
+.time-jog-head button {
+  min-width: 34px;
+  padding: 4px 10px;
+  border: 1px solid #2f5a86;
+  border-radius: 3px;
+  background: rgba(14, 32, 56, 0.9);
+  color: #cfe2f5;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.time-playback button:hover,
+.time-jog-head button:hover {
+  border-color: #5fa0dc;
+}
+
+.time-playback button.is-active {
+  background: #1d63b0;
+  border-color: #4a9be8;
+  color: #fff;
+}
+
+.time-playback .time-now {
+  min-width: auto;
+}
+
+.time-jog {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 340px;
+  padding: 6px 22px 8px;
+}
+
+.time-jog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 12px;
+  color: #6f96bb;
+}
+
+.time-jog input[type='range'] {
+  width: 100%;
+  accent-color: #4a9be8;
+}
+
+.time-jog-value {
+  font-size: 12px;
+  color: #7fb2e0;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-lock {
+  cursor: pointer;
+}
+
+.time-lock:hover {
+  border-color: #5fa0dc;
+}
+
+.time-lock.is-active {
+  background: rgba(29, 99, 176, 0.85);
+  border-color: #4a9be8;
+  color: #fff;
+}
+
+.time-collapse {
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+/* ── 날짜·시각 설정 창 ──────────────────────────────────────────── */
+
+.time-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 6, 14, 0.55);
+}
+
+.time-dialog {
+  width: min(520px, 92vw);
+  padding: 20px 22px;
+  background: rgba(9, 20, 36, 0.96);
+  border: 1px solid #1f466e;
+  border-radius: 6px;
+  color: #cfe2f5;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.time-dialog h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: #eaf3ff;
+}
+
+.time-dialog-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.time-dialog-fields label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #8fb4d6;
+}
+
+.time-dialog input,
+.time-dialog select {
+  padding: 6px 8px;
+  border: 1px solid #2f5a86;
+  border-radius: 3px;
+  background: rgba(14, 32, 56, 0.9);
+  color: #eaf3ff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.time-dialog-fields input[type='number'] {
+  width: 74px;
+}
+
+.time-dialog-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.time-dialog-jumps button,
+.time-dialog-actions button {
+  padding: 6px 12px;
+  border: 1px solid #2f5a86;
+  border-radius: 3px;
+  background: rgba(14, 32, 56, 0.9);
+  color: #cfe2f5;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.time-dialog-jumps button:hover,
+.time-dialog-actions button:hover {
+  border-color: #5fa0dc;
+}
+
+.time-dialog-note {
+  margin: 0;
+  font-size: 12px;
+  color: #e0b26a;
+}
+
+.time-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.time-dialog-actions .is-primary {
+  background: #1d63b0;
+  border-color: #4a9be8;
+  color: #fff;
+}
+
+@media (max-width: 768px) {
+  .time-jog {
+    min-width: 220px;
+  }
+
+  .time-blocks {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+.time-block,
+.time-block button,
+.time-jog-head span {
+  white-space: nowrap;
+}

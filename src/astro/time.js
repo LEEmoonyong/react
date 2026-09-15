@@ -22,7 +22,9 @@ export function jdFromDate(date) {
 
 /** JD → JS Date. Date는 1582년 이전에도 그레고리력이므로 화면 표시는 jdToCalendar를 쓴다. */
 export function dateFromJd(jd) {
-  return new Date(unixMsFromJd(jd))
+  // JD는 250만 일 단위라 float64 해상도가 수십 마이크로초다. 분 경계에서
+  // 21:38:00이 21:37:59.9999로 보이지 않도록 밀리초로 반올림한다.
+  return new Date(Math.round(unixMsFromJd(jd)))
 }
 
 function isGregorianDate(year, month, day) {
