@@ -134,7 +134,7 @@ src/
     ephemeris.js               # 천체 id → 태양 중심 위치, 궤도선 요소, 계산 방식·정확도 등급
     orbitElements.js           # 위치·속도 → 접촉 궤도 요소 (궤도선용)
     astronomyEngine.js         # astronomy-engine 래퍼 (명왕성, 달)
-    rotation.js                # IAU 자전축, 본초자오선 각, 지구 GMST (5단계)
+    rotation.js                # 자전축·본초자오선 방향, 자전 속도, 자전축 기울기(궤도면 기준)
     frames.js                  # 적도 ⇄ 황도, raDecToVector, toSpherical, eclipticToScene
     derived.js                 # vis-viva 속도, 공전 주기, 근일점·원일점, 진근점이각, 빛 도달 시간
     __tests__/
@@ -157,12 +157,14 @@ src/
     bodies.js                  # 물리·궤도·자전·텍스처·색상·라벨 우선순위
     planetElements.js          # JPL Standish Table 1·2a·2b
     smallBodyElements.js       # Horizons 다중 시점 궤도 요소 (스크립트가 생성)
+    rotationModels.js          # astronomy-engine이 지원하지 않는 천체의 자전 모델
     content.ko.js              # 천체별 교육용 설명
     constellations.ko.js       # IAU 88개 별자리 한글 이름
     sky/                       # stars.json, constellations.json (scripts/fetch-sky-data.mjs가 생성)
   sim/
     simClock.js                # { jdUT, jdTT, rate, paused, live } + UI 구독
     bodyPositions.js           # 프레임마다 갱신되는 천체 씬 좌표
+    bodyOrientations.js        # 프레임마다 갱신되는 천체 방향(쿼터니언)
     scale.js                   # toScene(), 스케일 모드
   store/
     useSimStore.js             # 선택, 카메라 모드, 토글, 설정
@@ -170,7 +172,8 @@ src/
     SolarSystemCanvas.jsx
     SimulationDriver.jsx
     SolarSystem.jsx            # 천체·궤도선 구성
-    bodies/  BodySphere.jsx → Planet.jsx  Earth.jsx  Rings.jsx  BodyMarker.jsx
+    bodies/  BodySphere.jsx  SunSphere.jsx  BodyAxes.jsx(자전축·적도·본초자오선 표시)
+             → 6단계 이후 Planet.jsx  Earth.jsx  Rings.jsx  BodyMarker.jsx
     orbits/  OrbitPath.jsx     # 꼬리 페이드 셰이더
     sky/     SkyDome.jsx  StarField.jsx  ConstellationLines.jsx(이름 포함)
              MilkyWay.jsx  CelestialLines.jsx(황도선·천구 적도)  skyMath.js
@@ -308,9 +311,16 @@ z = (sinω sinI) xp + (cosω sinI) yp
 
 - IAU WGCCRE 모델: 자전축 적경 α₀(T)·적위 δ₀(T) → 적도 좌표 단위 벡터 → 황도경사
   ε = 23.439° 회전 → `toScene()`. 메시의 로컬 +Y가 이 벡터를 향하게 합니다.
-- 자전각 `W(d) = W₀ + Ẇ·d`. 금성과 천왕성은 자동으로 역자전.
-- 지구는 GMST(`280.46061837 + 360.98564736629 · d`)로 그리니치 자오선을 맞춰 낮/밤
-  경계가 실제와 일치하게 합니다.
+- 본초자오선은 교점 Q(적경 α₀ + 90°)에서 자전축 북극 기준 동쪽으로 W만큼 돌아간 방향입니다.
+  메시의 로컬 +X = 경도 0°, −Z = 동경 90°로 두면 three.js `SphereGeometry`의 등장방형 텍스처
+  배치와 그대로 맞습니다.
+- **구현(5단계)**: 태양·행성 8개·명왕성은 `astronomy-engine`의 `RotationAxis`(IAU 2015)를 씁니다.
+  지구는 세차·장동을 반영한 자전축과 UT 기준 자전각이 들어 있어 GMST를 따로 계산하지 않습니다.
+  세레스는 IAU 모델, 에리스·하우메아·마케마케는 자전축 미상이라 황도 북극 + 자전 주기만 씁니다
+  (`data/rotationModels.js`).
+- 자전축 기울기는 자전 각속도 방향과 현재 궤도면 법선 사이의 각으로 계산합니다. 금성 177.4°,
+  천왕성 97.8°, 명왕성 119.6°로 90°를 넘으면 역자전입니다. 명왕성은 NASA 표의 122.53°와
+  기준이 달라 119.6°(흔히 인용되는 값)가 나옵니다.
 
 ### 4.5 스케일과 정밀도
 
@@ -728,7 +738,7 @@ useFrame((_, rawDt) => {                         // priority -1: 천체 갱신 �
 | 2 ✅ | 씬 골격 + 궤도 카메라 | 태양·행성·왜소행성 구체, 접촉 궤도선(Line2), `CameraControls`, 스케일 모드(교육용·실제), 로그 깊이 버퍼, 임시 조작판 | 모든 천체가 궤도선 위(테스트 1e-9 AU 이내); 교육용·실제 모드 전환과 카메라 이동 확인; 지구 거리 1월 초 ≈ 0.983 AU, 7월 초 ≈ 1.017 AU |
 | 3 ✅ | 시간 시스템과 시간 패널 | `simClock`, `SimulationDriver`, 달력 변환, `speedScale.js`, 시간 제어 패널 전체(§8.1), 날짜·시각 설정 창, `P` `[` `]` `M` `N` `T` 단축키 | 10분 켜 둬도 실시간 모드가 벽시계와 1초 이내 일치; 슬라이더 1년/초에서 지구가 초당 1바퀴; 과거로 방향 역재생; 1000년 전에서 [태양시 고정하기]를 누르면 한 프레임 안에 현재 시각·실시간으로 돌아오고 추적 중인 천체가 화면에 유지됨; [현재 시각]은 속도를 유지함; 서기 50년(0–99년 함정)·기원전 500년 입력이 올바른 JD로 변환; 1582-10-04(율리우스력)와 1582-10-15(그레고리력)의 JD 차이가 1일; 없는 날짜 경고; 1900·2100년에서 Table 2 + 안내 |
 | 4 ✅ | 하늘 표현 | 별 5,044개(등급 크기·색지수 색, draw call 1회), 별자리 88개 선·한글 이름(글자 스프라이트), 절차적 은하수, 황도선·천구 적도, 황도면 무한 그리드(높이·거리 기반 간격 전환), 거리 링(1~50 AU), 표시 토글(O/K/B) | 오리온자리 좌우·상하 반전 없음(테스트); 2026-09-10 태양이 레굴루스와 데네볼라 사이(사자자리, 테스트); 황도 북극 둘레에 작은곰·케페우스·카시오페이아자리, 카시오페이아·백조·용골자리 쪽에 은하수(화면 확인); 그리드 간격 전환 확인 |
-| 5 | 자전과 기울기 | IAU 자전축, 자전, 지구 GMST | 하지에 태양 직하점 위도 ≈ +23.4°; 춘분 12:00 UTC에 직하점이 경도 0° 부근; 금성·천왕성 역자전 |
+| 5 ✅ | 자전과 기울기 | IAU 자전축·자전각(astronomy-engine + 왜소행성 모델), 프레임마다 천체 방향 갱신, 자전축·적도·본초자오선 표시, 확인용 임시 시점 이동 | 하지·동지 태양 직하점 위도 ±23.44°(테스트); 춘분 12:00 UTC 직하점이 적도 위 동경 약 1.9°(균시차, 테스트); 항성일 23.9345시간; 행성 8개 기울기가 NASA 값과 0.6° 이내; 금성·천왕성·명왕성 역자전(테스트); 화성 자전축 기울기 화면 확인 |
 | 6 | 텍스처와 조명 | 텍스처, Bloom, 지구 셰이더, 대기, 토성 고리, 렌즈 플레어 | 도시 불빛이 명암 경계선과 맞음; 고리가 방사형이고 토성과 함께 기울어짐 |
 | 7 | 상호작용과 라벨 | 선택, 점 마커, 라벨 겹침·가림 처리, 궤도선 꼬리 페이드, 정보 패널, 궤도 모드 대상 추적, **자동 비행(Go-to)** | 두 스케일 모드 모두 모든 천체 클릭 가능; 태양 뒤 천체의 라벨이 숨겨짐; 1년/초 가속 중에도 선택한 행성이 화면 중앙에 고정; 수성→해왕성 자동 비행이 6초 이내 |
 | 8 | **자유 비행** | `InputManager`, 키맵, 포인터 락, 수평 고정/6DOF 시점, 거리 비례 속도·관성, 기준 좌표계 잠금, 충돌 방지, 모드 전환, HUD, 설정 | 아래 체크리스트 전부 통과 |

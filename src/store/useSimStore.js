@@ -8,10 +8,15 @@ export const useSimStore = create((set) => ({
   showConstellations: true,
   showGrid: true,
   showCelestialLines: true,
+  showAxes: false,
+  /** 확인용 임시 시점 이동 대상 (7단계에서 선택·자동 비행으로 바뀐다) */
+  focusBodyId: null,
   setScaleMode: (scaleMode) => set({ scaleMode }),
   setTimeZone: (timeZone) => set({ timeZone }),
+  setFocusBodyId: (focusBodyId) => set({ focusBodyId }),
   toggleOrbits: () => set((state) => ({ showOrbits: !state.showOrbits })),
   toggleConstellations: () => set((state) => ({ showConstellations: !state.showConstellations })),
   toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
   toggleCelestialLines: () => set((state) => ({ showCelestialLines: !state.showCelestialLines })),
+  toggleAxes: () => set((state) => ({ showAxes: !state.showAxes })),
 }))

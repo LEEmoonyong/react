@@ -351,3 +351,13 @@ body,
 .time-jog-head span {
   white-space: nowrap;
 }
+
+.dev-toolbar select {
+  padding: 6px 8px;
+  border: 1px solid #2f4f70;
+  border-radius: 4px;
+  background: rgba(8, 16, 30, 0.9);
+  color: #cfe2f5;
+  font: inherit;
+  font-size: 13px;
+}
