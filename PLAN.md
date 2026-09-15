@@ -159,7 +159,7 @@ src/
     smallBodyElements.js       # Horizons 다중 시점 궤도 요소 (스크립트가 생성)
     content.ko.js              # 천체별 교육용 설명
     constellations.ko.js       # IAU 88개 별자리 한글 이름
-    sky/                       # 별, 별자리 선 JSON (빌드 시 경량화)
+    sky/                       # stars.json, constellations.json (scripts/fetch-sky-data.mjs가 생성)
   sim/
     simClock.js                # { jdUT, jdTT, rate, paused, live } + UI 구독
     bodyPositions.js           # 프레임마다 갱신되는 천체 씬 좌표
@@ -172,10 +172,10 @@ src/
     SolarSystem.jsx            # 천체·궤도선 구성
     bodies/  BodySphere.jsx → Planet.jsx  Earth.jsx  Rings.jsx  BodyMarker.jsx
     orbits/  OrbitPath.jsx     # 꼬리 페이드 셰이더
-    sky/     StarField.jsx  ConstellationLines.jsx  ConstellationLabels.jsx
-             MilkyWay.jsx   CelestialLines.jsx      # 황도선·천구 적도
+    sky/     SkyDome.jsx  StarField.jsx  ConstellationLines.jsx(이름 포함)
+             MilkyWay.jsx  CelestialLines.jsx(황도선·천구 적도)  skyMath.js
     space/   EclipticGrid.jsx  DistanceRings.jsx
-    labels/  LabelLayer.jsx    # 겹침 처리 포함
+    labels/  TextSprite.jsx  textTexture.js  LabelLayer.jsx(7단계, 겹침 처리)
     shaders/                   # *.glsl (?raw import)
   ui/
     time/
@@ -198,6 +198,7 @@ public/
   textures/  fonts/            # Pretendard, DSEG7
 scripts/
   fetch-small-body-elements.mjs  # Horizons에서 소천체 궤도 요소를 받아 data 파일 생성
+  fetch-sky-data.mjs             # d3-celestial에서 별·별자리 데이터 생성
 ```
 
 ---
@@ -551,8 +552,10 @@ useFrame((_, rawDt) => {                         // priority -1: 천체 갱신 �
 
 ### 6.3 은하수와 기준선
 
-- 은하수: NASA SVS Deep Star Maps(퍼블릭 도메인) 파노라마를 천구 구에 매우 옅게. 파노라마의
-  좌표계(적도/은하 좌표)에 맞춰 회전해 별자리와 정렬합니다.
+- 은하수: 은하 좌표(은하 북극 적경 192.86도·적위 27.13도, 은하 중심 적경 266.41도·적위 -28.94도)로
+  계산하는 셰이더로 그립니다. 은위에 따른 띠, 은하 중심 쪽 팽대부, 노이즈 기반 암흑대로 구성되어
+  외부 자산 없이 별자리와 정확히 정렬됩니다(4단계 구현). 6단계에서 NASA SVS Deep Star Maps 사진으로
+  바꿀지 검토합니다.
 - 기준선 토글: **황도선**(행성이 지나는 길), **천구 적도**. 두 선이 23.44° 기울어진 것이
   자연스럽게 계절 설명으로 이어집니다.
 
@@ -724,7 +727,7 @@ useFrame((_, rawDt) => {                         // priority -1: 천체 갱신 �
 | 1 ✅ | 천문 엔진 | 시간·달력·ΔT, 케플러·좌표 변환·파생 값, 혼합 방식 천체력(행성 8개 + 왜소행성 5개), 접촉 궤도 요소, 소천체 데이터 생성 스크립트 | 혼합 방식이 Horizons와 150″ 이내(서기 1000–3000년); Standish 표는 §4.2 실측 오차 안에서 일치; 왜소행성은 Horizons 대비 세레스 180″·나머지 15″ 이내; 모든 천체가 자기 궤도선 위 1e-9 AU 이내; Meeus 달력 예제 16개 통과 |
 | 2 ✅ | 씬 골격 + 궤도 카메라 | 태양·행성·왜소행성 구체, 접촉 궤도선(Line2), `CameraControls`, 스케일 모드(교육용·실제), 로그 깊이 버퍼, 임시 조작판 | 모든 천체가 궤도선 위(테스트 1e-9 AU 이내); 교육용·실제 모드 전환과 카메라 이동 확인; 지구 거리 1월 초 ≈ 0.983 AU, 7월 초 ≈ 1.017 AU |
 | 3 ✅ | 시간 시스템과 시간 패널 | `simClock`, `SimulationDriver`, 달력 변환, `speedScale.js`, 시간 제어 패널 전체(§8.1), 날짜·시각 설정 창, `P` `[` `]` `M` `N` `T` 단축키 | 10분 켜 둬도 실시간 모드가 벽시계와 1초 이내 일치; 슬라이더 1년/초에서 지구가 초당 1바퀴; 과거로 방향 역재생; 1000년 전에서 [태양시 고정하기]를 누르면 한 프레임 안에 현재 시각·실시간으로 돌아오고 추적 중인 천체가 화면에 유지됨; [현재 시각]은 속도를 유지함; 서기 50년(0–99년 함정)·기원전 500년 입력이 올바른 JD로 변환; 1582-10-04(율리우스력)와 1582-10-15(그레고리력)의 JD 차이가 1일; 없는 날짜 경고; 1900·2100년에서 Table 2 + 안내 |
-| 4 | 하늘 표현 | 별(등급·색), 별자리 선·한글 이름, 은하수, 황도선·천구 적도, 무한 그리드, 거리 링 | 오리온자리 모양이 좌우 반전 없이 맞음; 지구에서 태양 방향을 보면 2026-09-10에 태양이 사자자리에 있음; 그리드가 확대·축소 시 자연스럽게 간격 전환 |
+| 4 ✅ | 하늘 표현 | 별 5,044개(등급 크기·색지수 색, draw call 1회), 별자리 88개 선·한글 이름(글자 스프라이트), 절차적 은하수, 황도선·천구 적도, 황도면 무한 그리드(높이·거리 기반 간격 전환), 거리 링(1~50 AU), 표시 토글(O/K/B) | 오리온자리 좌우·상하 반전 없음(테스트); 2026-09-10 태양이 레굴루스와 데네볼라 사이(사자자리, 테스트); 황도 북극 둘레에 작은곰·케페우스·카시오페이아자리, 카시오페이아·백조·용골자리 쪽에 은하수(화면 확인); 그리드 간격 전환 확인 |
 | 5 | 자전과 기울기 | IAU 자전축, 자전, 지구 GMST | 하지에 태양 직하점 위도 ≈ +23.4°; 춘분 12:00 UTC에 직하점이 경도 0° 부근; 금성·천왕성 역자전 |
 | 6 | 텍스처와 조명 | 텍스처, Bloom, 지구 셰이더, 대기, 토성 고리, 렌즈 플레어 | 도시 불빛이 명암 경계선과 맞음; 고리가 방사형이고 토성과 함께 기울어짐 |
 | 7 | 상호작용과 라벨 | 선택, 점 마커, 라벨 겹침·가림 처리, 궤도선 꼬리 페이드, 정보 패널, 궤도 모드 대상 추적, **자동 비행(Go-to)** | 두 스케일 모드 모두 모든 천체 클릭 가능; 태양 뒤 천체의 라벨이 숨겨짐; 1년/초 가속 중에도 선택한 행성이 화면 중앙에 고정; 수성→해왕성 자동 비행이 6초 이내 |
@@ -781,11 +784,11 @@ useFrame((_, rawDt) => {                         // priority -1: 천체 갱신 �
 | 테스트 기준값 | JPL Horizons 위치 벡터 | 공개 자료, `src/astro/__tests__/fixtures/` |
 | 달·명왕성·테스트 기준값 | `astronomy-engine` | MIT |
 | 자전 모델 | IAU WGCCRE 보고서 | 논문 수치 |
-| 별·별자리 선·이름 | d3-celestial 데이터 | BSD-3-Clause (도입 시 재확인) |
+| 별·별자리 선·이름 | d3-celestial 데이터 (별 원본: XHIP 카탈로그, VizieR V/137D) | BSD-3-Clause 확인. `scripts/fetch-sky-data.mjs`로 생성. 한글 이름 5개는 한국천문학회 표기로 교정 |
 | 별자리 한글 이름 | 한국천문학회 천문학 용어 | 명칭 사용 |
 | 행성 텍스처 | Solar System Scope Textures | CC BY 4.0, 출처 표기 필수 |
 | 지구·달 텍스처 | NASA Blue Marble / Black Marble / CGI Moon Kit | 퍼블릭 도메인 |
-| 은하수 파노라마 | NASA SVS Deep Star Maps | 퍼블릭 도메인 |
+| 은하수 | 절차적 셰이더(4단계). 사진이 필요하면 NASA SVS Deep Star Maps | 외부 자산 없음 / 퍼블릭 도메인 |
 | 폰트 | Pretendard(한글 UI), DSEG7(디지털 숫자) | SIL OFL |
 
 "정보" 대화상자에 전체 출처를 표기합니다.

@@ -4,6 +4,9 @@ import { useEffect, useRef } from 'react'
 import { DEFAULT_VIEW } from '../sim/scale.js'
 import { useSimStore } from '../store/useSimStore.js'
 import SolarSystem from './SolarSystem.jsx'
+import SkyDome from './sky/SkyDome.jsx'
+import DistanceRings from './space/DistanceRings.jsx'
+import EclipticGrid from './space/EclipticGrid.jsx'
 
 // 스케일 모드를 바꾸면 그 모드에 맞는 거리로 카메라를 옮긴다 (8단계에서 카메라 시스템으로 확장).
 function CameraRig() {
@@ -19,6 +22,8 @@ function CameraRig() {
 }
 
 export default function SolarSystemCanvas() {
+  const showGrid = useSimStore((state) => state.showGrid)
+
   return (
     <Canvas
       camera={{ position: DEFAULT_VIEW.educational, fov: 50, near: 0.001, far: 1e7 }}
@@ -27,6 +32,13 @@ export default function SolarSystemCanvas() {
     >
       <color attach="background" args={['#000000']} />
       <CameraRig />
+      <SkyDome />
+      {showGrid && (
+        <>
+          <EclipticGrid />
+          <DistanceRings />
+        </>
+      )}
       <SolarSystem />
     </Canvas>
   )
