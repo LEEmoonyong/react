@@ -22,6 +22,8 @@ export function bodyPointerHandlers(id) {
     onClick: (event) => {
       // 카메라를 끌어서 돌린 뒤 손을 뗀 것은 클릭으로 보지 않는다
       if (event.delta > CLICK_TOLERANCE_PX) return
+      // 자유 비행에서 마우스가 잠겨 있으면 조준점으로 고른다 (FreeFlyControls)
+      if (document.pointerLockElement) return
       event.stopPropagation()
       selectSoon(id)
     },

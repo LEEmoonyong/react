@@ -1,5 +1,8 @@
 import { Canvas } from '@react-three/fiber'
+import { useEffect } from 'react'
+import FreeFlyControls from '../camera/FreeFlyControls.jsx'
 import OrbitCameraRig from '../camera/OrbitCameraRig.jsx'
+import { attachKeyboard } from '../input/keyboard.js'
 import { DEFAULT_VIEW } from '../sim/scale.js'
 import { useSimStore } from '../store/useSimStore.js'
 import PostEffects from './PostEffects.jsx'
@@ -13,6 +16,9 @@ import EclipticGrid from './space/EclipticGrid.jsx'
 export default function SolarSystemCanvas() {
   const showGrid = useSimStore((state) => state.showGrid)
 
+  // 비행·카메라 키 상태 (event.code 기준, 창 포커스를 잃으면 모두 뗌)
+  useEffect(() => attachKeyboard(), [])
+
   return (
     <Canvas
       flat
@@ -24,6 +30,7 @@ export default function SolarSystemCanvas() {
     >
       <color attach="background" args={['#000000']} />
       <OrbitCameraRig />
+      <FreeFlyControls />
       <SolarLight />
       <SkyDome />
       {showGrid && (

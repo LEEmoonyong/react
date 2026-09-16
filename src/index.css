@@ -599,3 +599,66 @@ body,
   line-height: 1.5;
   color: #9fb8d0;
 }
+
+/* 자유 비행 HUD */
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  pointer-events: none;
+  background:
+    linear-gradient(#cfe2f5, #cfe2f5) center / 2px 18px no-repeat,
+    linear-gradient(#cfe2f5, #cfe2f5) center / 18px 2px no-repeat;
+  opacity: 0.7;
+  mix-blend-mode: difference;
+}
+
+.flight-hud {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+  padding: 6px 14px;
+  border: 1px solid #1f466e;
+  border-radius: 4px;
+  background: rgba(9, 20, 36, 0.8);
+  color: #cfe2f5;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.flight-hud strong {
+  color: #7fd0ff;
+  font-weight: 600;
+}
+
+.flight-note {
+  position: absolute;
+  top: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #e0b26a;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.flight-help {
+  position: absolute;
+  left: 50%;
+  bottom: 200px;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  padding: 5px 12px;
+  border-radius: 4px;
+  background: rgba(9, 20, 36, 0.7);
+  color: #8fb4d6;
+  font-size: 12px;
+  text-align: center;
+  pointer-events: none;
+}

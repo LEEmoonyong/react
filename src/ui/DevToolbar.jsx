@@ -28,6 +28,14 @@ export default function DevToolbar() {
       >
         스케일: {state.scaleMode === 'educational' ? '교육용' : '실제'}
       </button>
+      <button type="button" onClick={state.toggleCameraMode} onPointerUp={blur} title="단축키 V">
+        카메라: {state.cameraMode === 'fly' ? '자유 비행' : '궤도'}
+      </button>
+      {state.cameraMode === 'fly' && (
+        <button type="button" onClick={state.toggleHorizonLock} onPointerUp={blur}>
+          시점: {state.horizonLock ? '수평 고정' : '6DOF'}
+        </button>
+      )}
       {toggles.map(([label, on, toggle, key]) => (
         <button key={label} type="button" onClick={toggle} onPointerUp={blur} title={key ? '단축키 ' + key : undefined}>
           {label}: {on ? '켬' : '끔'}

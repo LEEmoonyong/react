@@ -13,6 +13,14 @@ export const useSimStore = create((set) => ({
   showAxes: false,
   realisticLight: false,
 
+  /** 카메라 모드: orbit(대상 주위 회전) | fly(자유 비행) */
+  cameraMode: 'orbit',
+  /** 자유 비행 시점 방식: true면 수평 고정(롤 없음), false면 6DOF(Q/E 롤) */
+  horizonLock: true,
+  invertY: false,
+  /** 자유 비행 속도 단계 (휠로 1.25배씩) */
+  speedLevel: 1,
+
   /** 정보 패널에 보이는 천체 */
   selectedId: null,
   /** 마우스를 올린 천체 (궤도선 강조) */
@@ -23,6 +31,13 @@ export const useSimStore = create((set) => ({
   gotoRequest: null,
 
   setScaleMode: (scaleMode) => set({ scaleMode }),
+  setCameraMode: (cameraMode) => set({ cameraMode }),
+  toggleCameraMode: () => set((state) => ({ cameraMode: state.cameraMode === 'fly' ? 'orbit' : 'fly' })),
+  toggleHorizonLock: () => set((state) => ({ horizonLock: !state.horizonLock })),
+  setSpeedLevel: (speedLevel) => set({ speedLevel }),
+  // 휠·+/- 키: 한 단계에 ×1.25, 0.001~1000 범위
+  stepSpeedLevel: (steps) =>
+    set((state) => ({ speedLevel: Math.min(Math.max(state.speedLevel * 1.25 ** steps, 1e-3), 1e3) })),
   setTimeZone: (timeZone) => set({ timeZone }),
 
   select: (id) => set({ selectedId: id }),

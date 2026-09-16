@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { projectedRadiusPx, resolveOverlaps, segmentHitsSphere } from '../labelLayout.js'
+import { pickAtScreenPoint, projectedRadiusPx, resolveOverlaps, segmentHitsSphere } from '../labelLayout.js'
 
 const label = (id, x, y, priority, visible = true) => ({ id, x, y, width: 40, height: 16, priority, visible })
 
@@ -48,5 +48,28 @@ describe('projectedRadiusPx', () => {
 
   it('구 안에 있으면 무한대다', () => {
     expect(projectedRadiusPx(1, 0.5, 50, 800)).toBe(Infinity)
+  })
+})
+
+describe('pickAtScreenPoint', () => {
+  const center = { x: 400, y: 300 }
+  const item = (id, x, y, radiusPx, distance, visible = true) => ({ id, x, y, radiusPx, distance, visible })
+
+  it('조준점에 겹친 천체를 고른다', () => {
+    expect(pickAtScreenPoint([item('earth', 405, 300, 2, 5)], center)).toBe('earth')
+  })
+
+  it('작은 천체도 최소 반경 안이면 고른다', () => {
+    expect(pickAtScreenPoint([item('ceres', 410, 300, 1, 5)], center)).toBe('ceres')
+    expect(pickAtScreenPoint([item('ceres', 430, 300, 1, 5)], center)).toBeNull()
+  })
+
+  it('겹치면 카메라에 더 가까운 천체를 고른다', () => {
+    const picked = pickAtScreenPoint([item('sun', 400, 300, 200, 50), item('venus', 402, 300, 3, 8)], center)
+    expect(picked).toBe('venus')
+  })
+
+  it('보이지 않는 천체는 고르지 않는다', () => {
+    expect(pickAtScreenPoint([item('pluto', 400, 300, 5, 5, false)], center)).toBeNull()
   })
 })

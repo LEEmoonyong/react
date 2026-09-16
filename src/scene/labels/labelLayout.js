@@ -49,3 +49,20 @@ export function projectedRadiusPx(radius, distance, fovDeg, viewportHeight) {
   if (distance <= radius) return Infinity
   return (radius / (distance * Math.tan((fovDeg * Math.PI) / 360))) * (viewportHeight / 2)
 }
+
+/**
+ * 화면의 한 점(자유 비행의 조준점)에 겹친 천체 중 카메라에 가장 가까운 것을 고른다.
+ * 작은 천체도 조준할 수 있게 반경을 최소 minRadiusPx로 넓혀 본다.
+ * @param {{id:string, x:number, y:number, radiusPx:number, distance:number, visible:boolean}[]} items
+ * @returns {string|null}
+ */
+export function pickAtScreenPoint(items, point, minRadiusPx = 14) {
+  let best = null
+  for (const item of items) {
+    if (!item.visible) continue
+    const reach = Math.max(item.radiusPx, minRadiusPx)
+    if (Math.hypot(item.x - point.x, item.y - point.y) > reach) continue
+    if (!best || item.distance < best.distance) best = item
+  }
+  return best ? best.id : null
+}
