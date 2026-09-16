@@ -21,6 +21,7 @@ npm run dev
 | `npm test` | 단위 테스트 1회 실행 |
 | `npm run test:watch` | 단위 테스트 감시 모드 |
 | `npm run lint` | oxlint 검사 |
+| `node scripts/fetch-textures.mjs` | Solar System Scope 텍스처를 받아 WebP로 변환해 `public/textures/` 재생성 |
 | `node scripts/fetch-sky-data.mjs` | d3-celestial에서 별·별자리 데이터를 받아 `src/data/sky/` 재생성 |
 | `node scripts/fetch-small-body-elements.mjs` | JPL Horizons에서 왜소행성 궤도 요소를 받아 `src/data/smallBodyElements.js` 재생성 |
 

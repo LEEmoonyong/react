@@ -361,3 +361,36 @@ body,
   font: inherit;
   font-size: 13px;
 }
+
+/* 텍스처 불러오기 진행률 */
+.loading-overlay {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border: 1px solid #1f466e;
+  border-radius: 4px;
+  background: rgba(9, 20, 36, 0.85);
+  color: #cfe2f5;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+/* 데이터·텍스처 출처 (CC BY 표기) */
+.credits {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  font-size: 11px;
+  color: #4f6f8f;
+}
+
+.credits a {
+  color: #6f93b8;
+  text-decoration: none;
+}
+
+.credits a:hover {
+  text-decoration: underline;
+}

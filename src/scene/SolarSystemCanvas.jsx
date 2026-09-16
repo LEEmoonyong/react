@@ -5,6 +5,8 @@ import { BODIES } from '../data/bodies.js'
 import { bodyPositions } from '../sim/bodyPositions.js'
 import { DEFAULT_VIEW, sceneRadius } from '../sim/scale.js'
 import { useSimStore } from '../store/useSimStore.js'
+import PostEffects from './PostEffects.jsx'
+import SolarLight from './SolarLight.jsx'
 import SolarSystem from './SolarSystem.jsx'
 import SkyDome from './sky/SkyDome.jsx'
 import DistanceRings from './space/DistanceRings.jsx'
@@ -47,12 +49,14 @@ export default function SolarSystemCanvas() {
 
   return (
     <Canvas
+      flat
       camera={{ position: DEFAULT_VIEW.educational, fov: 50, near: 0.001, far: 1e7 }}
       gl={{ antialias: true, logarithmicDepthBuffer: true }}
       dpr={[1, 2]}
     >
       <color attach="background" args={['#000000']} />
       <CameraRig />
+      <SolarLight />
       <SkyDome />
       {showGrid && (
         <>
@@ -61,6 +65,7 @@ export default function SolarSystemCanvas() {
         </>
       )}
       <SolarSystem />
+      <PostEffects />
     </Canvas>
   )
 }

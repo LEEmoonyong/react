@@ -15,6 +15,7 @@ export default function DevToolbar() {
     ['그리드', state.showGrid, state.toggleGrid, 'B'],
     ['기준선', state.showCelestialLines, state.toggleCelestialLines, null],
     ['자전축', state.showAxes, state.toggleAxes, null],
+    ['빛 감쇠', state.realisticLight, state.toggleRealisticLight, null],
   ]
 
   return (

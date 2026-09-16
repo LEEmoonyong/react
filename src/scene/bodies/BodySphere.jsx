@@ -1,13 +1,16 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { Suspense, useRef } from 'react'
 import { BODIES } from '../../data/bodies.js'
 import { bodyOrientations } from '../../sim/bodyOrientations.js'
 import { bodyPositions } from '../../sim/bodyPositions.js'
 import { sceneRadius } from '../../sim/scale.js'
 import { useSimStore } from '../../store/useSimStore.js'
 import BodyAxes from './BodyAxes.jsx'
+import EarthSurface from './EarthSurface.jsx'
+import Rings from './Rings.jsx'
+import { PlainSphere, TexturedSphere } from './TexturedSphere.jsx'
 
-// 텍스처와 조명은 6단계, 클릭과 라벨은 7단계에서 붙인다.
+// 행성·왜소행성 하나. 위치와 방향은 SimulationDriver가 계산한 값을 프레임마다 옮겨 쓴다.
 export default function BodySphere({ id }) {
   const body = BODIES[id]
   const group = useRef(null)
@@ -15,7 +18,6 @@ export default function BodySphere({ id }) {
   const showAxes = useSimStore((state) => state.showAxes)
   const radius = sceneRadius(body.radiusKm, scaleMode)
 
-  // 위치와 방향은 SimulationDriver가 계산한 값을 프레임마다 옮겨 쓴다 (리렌더링 없음)
   useFrame(() => {
     const p = bodyPositions.get(id)
     if (!group.current) return
@@ -23,12 +25,24 @@ export default function BodySphere({ id }) {
     group.current.quaternion.copy(bodyOrientations.get(id))
   }, -1)
 
+  const fallback = <PlainSphere radius={radius} color={body.color} />
+
+  let surface = fallback
+  if (body.textures) surface = <EarthSurface radius={radius} textures={body.textures} />
+  else if (body.texture) surface = <TexturedSphere radius={radius} file={body.texture} />
+
   return (
     <group ref={group}>
-      <mesh>
-        <sphereGeometry args={[radius, 32, 16]} />
-        <meshBasicMaterial color={body.color} />
-      </mesh>
+      <Suspense fallback={fallback}>{surface}</Suspense>
+      {body.rings && (
+        <Suspense fallback={null}>
+          <Rings
+            innerRadius={(radius * body.rings.innerKm) / body.radiusKm}
+            outerRadius={(radius * body.rings.outerKm) / body.radiusKm}
+            file={body.rings.texture}
+          />
+        </Suspense>
+      )}
       {showAxes && <BodyAxes radius={radius} />}
     </group>
   )

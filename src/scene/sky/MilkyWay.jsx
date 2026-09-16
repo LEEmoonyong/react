@@ -4,7 +4,7 @@ import fragmentShader from '../shaders/milkyWay.frag.glsl?raw'
 import vertexShader from '../shaders/sky.vert.glsl?raw'
 import { SKY_RADIUS, galacticBasis } from './skyMath.js'
 
-export default function MilkyWay({ intensity = 0.16 }) {
+export default function MilkyWay({ intensity = 0.1 }) {
   const uniforms = useMemo(() => {
     const { north, center, east } = galacticBasis()
     return {

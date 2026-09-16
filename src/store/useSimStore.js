@@ -9,6 +9,7 @@ export const useSimStore = create((set) => ({
   showGrid: true,
   showCelestialLines: true,
   showAxes: false,
+  realisticLight: false,
   /** 확인용 임시 시점 이동 대상 (7단계에서 선택·자동 비행으로 바뀐다) */
   focusBodyId: null,
   setScaleMode: (scaleMode) => set({ scaleMode }),
@@ -19,4 +20,5 @@ export const useSimStore = create((set) => ({
   toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
   toggleCelestialLines: () => set((state) => ({ showCelestialLines: !state.showCelestialLines })),
   toggleAxes: () => set((state) => ({ showAxes: !state.showAxes })),
+  toggleRealisticLight: () => set((state) => ({ realisticLight: !state.realisticLight })),
 }))

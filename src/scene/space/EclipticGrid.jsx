@@ -12,7 +12,7 @@ export default function EclipticGrid() {
     () => ({
       uCamera: { value: new Vector3() },
       uColor: { value: new Color('#3a6a99') },
-      uOpacity: { value: 0.55 },
+      uOpacity: { value: 0.3 },
     }),
     [],
   )
