@@ -1,0 +1,153 @@
+// 정보 패널에 보여 줄 고정 정보.
+// 출처: NASA Planetary Fact Sheet(행성·명왕성·태양), NASA Solar System Exploration(왜소행성).
+// 위성 수는 새로 발견되면 바뀌므로 2025년 기준이다.
+// 거리·공전 속도·공전 주기·자전 주기·자전축 기울기는 궤도·자전 계산에서 바로 구하므로 여기 두지 않는다.
+// null은 정밀한 값이 알려지지 않았거나 의미가 없는 항목이다.
+
+export const KIND_LABEL = {
+  star: '항성',
+  planet: '행성',
+  dwarf: '왜소행성',
+}
+
+export const BODY_INFO = {
+  sun: {
+    massKg: 1.989e30,
+    densityKgM3: 1408,
+    gravityMS2: 274,
+    escapeKmS: 617.7,
+    meanTempC: 5500,
+    moons: null,
+    description:
+      '태양계 전체 질량의 99.86%를 차지하는 G형 주계열성입니다. 중심부의 수소 핵융합으로 빛과 열을 냅니다.',
+  },
+  mercury: {
+    massKg: 3.3e23,
+    densityKgM3: 5429,
+    gravityMS2: 3.7,
+    escapeKmS: 4.3,
+    meanTempC: 167,
+    moons: '없음',
+    description:
+      '태양에 가장 가까운 행성입니다. 대기가 거의 없어 낮에는 430도, 밤에는 영하 180도까지 온도가 크게 바뀝니다.',
+  },
+  venus: {
+    massKg: 4.87e24,
+    densityKgM3: 5243,
+    gravityMS2: 8.9,
+    escapeKmS: 10.4,
+    meanTempC: 464,
+    moons: '없음',
+    description:
+      '두꺼운 이산화탄소 대기의 온실효과로 태양계에서 가장 뜨거운 행성입니다. 다른 행성들과 반대 방향으로 아주 느리게 자전합니다.',
+  },
+  earth: {
+    massKg: 5.97e24,
+    densityKgM3: 5514,
+    gravityMS2: 9.8,
+    escapeKmS: 11.2,
+    meanTempC: 15,
+    moons: '1개 (달)',
+    description:
+      '표면에 액체 상태의 물이 있고 생명이 확인된 유일한 천체입니다. 자전축이 약 23.4도 기울어 계절이 생깁니다.',
+  },
+  mars: {
+    massKg: 6.42e23,
+    densityKgM3: 3934,
+    gravityMS2: 3.7,
+    escapeKmS: 5.0,
+    meanTempC: -65,
+    moons: '2개 (포보스, 데이모스)',
+    description:
+      '표면의 산화철 먼지 때문에 붉게 보이는 행성입니다. 태양계에서 가장 높은 화산인 올림푸스 산이 있습니다.',
+  },
+  jupiter: {
+    massKg: 1.898e27,
+    densityKgM3: 1326,
+    gravityMS2: 23.1,
+    escapeKmS: 59.5,
+    meanTempC: -110,
+    moons: '95개 이상',
+    description:
+      '태양계에서 가장 큰 가스 행성입니다. 지구보다 큰 폭풍인 대적점이 수백 년째 이어지고 있습니다.',
+  },
+  saturn: {
+    massKg: 5.68e26,
+    densityKgM3: 687,
+    gravityMS2: 9.0,
+    escapeKmS: 35.5,
+    meanTempC: -140,
+    moons: '274개',
+    description:
+      '얼음과 암석 조각으로 이루어진 넓은 고리를 가진 행성입니다. 평균 밀도가 물보다 작습니다.',
+  },
+  uranus: {
+    massKg: 8.68e25,
+    densityKgM3: 1270,
+    gravityMS2: 8.7,
+    escapeKmS: 21.3,
+    meanTempC: -195,
+    moons: '29개',
+    description:
+      '자전축이 약 98도 기울어져 거의 옆으로 누운 채 공전하는 얼음 거인입니다. 극지방은 42년씩 낮과 밤이 이어집니다.',
+  },
+  neptune: {
+    massKg: 1.02e26,
+    densityKgM3: 1638,
+    gravityMS2: 11.0,
+    escapeKmS: 23.5,
+    meanTempC: -200,
+    moons: '16개',
+    description:
+      '태양계에서 바람이 가장 강한 행성입니다. 천왕성 궤도의 어긋남을 수학으로 계산해 위치를 예측한 뒤 발견했습니다.',
+  },
+  ceres: {
+    massKg: 9.38e20,
+    densityKgM3: 2162,
+    gravityMS2: 0.28,
+    escapeKmS: 0.51,
+    meanTempC: -105,
+    moons: '없음',
+    description:
+      '화성과 목성 사이 소행성대에서 가장 큰 천체이자 그 안의 유일한 왜소행성입니다. 2015년부터 돈(Dawn) 탐사선이 관측했습니다.',
+  },
+  pluto: {
+    massKg: 1.3e22,
+    densityKgM3: 1854,
+    gravityMS2: 0.62,
+    escapeKmS: 1.2,
+    meanTempC: -225,
+    moons: '5개 (카론 등)',
+    description:
+      '2006년 행성에서 왜소행성으로 분류가 바뀐 카이퍼 벨트 천체입니다. 2015년 뉴호라이즌스 탐사선이 근접 관측했습니다.',
+  },
+  eris: {
+    massKg: 1.66e22,
+    densityKgM3: 2430,
+    gravityMS2: 0.82,
+    escapeKmS: 1.38,
+    meanTempC: -231,
+    moons: '1개 (디스노미아)',
+    description:
+      '명왕성과 크기가 비슷한 왜소행성입니다. 에리스의 발견이 계기가 되어 2006년 행성의 정의가 새로 만들어졌습니다.',
+  },
+  haumea: {
+    massKg: 4.0e21,
+    densityKgM3: null,
+    gravityMS2: null,
+    escapeKmS: null,
+    meanTempC: -241,
+    moons: '2개',
+    description:
+      '약 4시간마다 한 바퀴 도는 빠른 자전 때문에 럭비공처럼 길쭉한 모양을 한 왜소행성입니다. 고리가 있습니다.',
+  },
+  makemake: {
+    massKg: 3.1e21,
+    densityKgM3: null,
+    gravityMS2: null,
+    escapeKmS: null,
+    meanTempC: -239,
+    moons: '1개',
+    description: '카이퍼 벨트에서 명왕성 다음으로 밝게 보이는 왜소행성입니다. 표면이 메테인 얼음으로 덮여 있습니다.',
+  },
+}

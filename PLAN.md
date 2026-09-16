@@ -143,10 +143,9 @@ src/
       flightMath.js            # 거리 비례 속도, 관성 보간, 시점 회전, 피치 제한
       gotoPath.js              # 자동 비행 경로(로그 거리 보간, 이징)
       __tests__/
-    CameraSystem.jsx           # 모드 상태 머신, useFrame(priority -1)
-    OrbitMode.jsx              # drei CameraControls 래핑 + 이동하는 대상 추적
-    FreeFlyMode.jsx            # WASD/방향키 + 마우스 시점
-    GotoAutopilot.js           # 선택 천체로 자동 비행
+    OrbitCameraRig.jsx         # (7단계) CameraControls + 천체 추적 + 자동 비행(Go-to)
+    CameraSystem.jsx           # (8단계) 궤도 / 자유 비행 모드 상태 머신
+    FreeFlyMode.jsx            # (8단계) WASD/방향키 + 마우스 시점
     referenceFrame.js          # 기준 천체 잠금(움직이는 행성 따라가기)
     collision.js               # 천체 표면 관통 방지
   input/
@@ -174,11 +173,13 @@ src/
     SolarSystem.jsx            # 천체·궤도선 구성
     bodies/  BodySphere.jsx  SunSphere.jsx  BodyAxes.jsx(자전축·적도·본초자오선 표시)
              → 6단계 이후 Planet.jsx  Earth.jsx  Rings.jsx  BodyMarker.jsx
-    orbits/  OrbitPath.jsx     # 꼬리 페이드 셰이더
+    orbits/  OrbitPath.jsx     # 접촉 궤도선, 꼬리 페이드(정점 색), 선택·호버 강조
     sky/     SkyDome.jsx  StarField.jsx  ConstellationLines.jsx(이름 포함)
              MilkyWay.jsx  CelestialLines.jsx(황도선·천구 적도)  skyMath.js
     space/   EclipticGrid.jsx  DistanceRings.jsx
-    labels/  TextSprite.jsx  textTexture.js  LabelLayer.jsx(7단계, 겹침 처리)
+    labels/  TextSprite.jsx  textTexture.js  LabelProjector.jsx(화면 좌표·겹침·가림)
+             labelLayout.js(순수 계산)  labelRegistry.js
+    bodies/bodyPointer.js      # 클릭 선택(더블클릭 판정 대기), 더블클릭 자동 비행
     shaders/                   # *.glsl (?raw import)
   ui/
     time/
@@ -193,7 +194,14 @@ src/
       timeJumps.js             # 달력 기준 빠른 이동, 춘분·하지·추분·동지
       useClock.js              # 시계 구독 훅 (10 Hz)
       useTimeShortcuts.js      # P / [ ] / M / N / T 단축키
-    DevToolbar.jsx             # 2단계 임시 조작판 (10단계에 정식 UI로 교체)
+    DevToolbar.jsx             # 임시 조작판 (10단계에 정식 UI로 교체)
+    labels/LabelLayer.jsx      # 천체 이름표·점 마커 (DOM)
+    info/
+      InfoPanel.jsx            # 선택한 천체 정보, 이동·따라가기, 케플러 계산 과정
+      bodyStats.js             # 실시간 거리·속도·주기·기울기, 케플러 계산 단계
+      format.js                # 한국어 숫자·거리·시간 표시
+    LoadingOverlay.jsx  Credits.jsx
+  data/bodyInfo.js             # 질량·밀도·중력·기온·위성·설명 (NASA Fact Sheet)
     InfoPanel.jsx  BodyList.jsx  SearchBox.jsx
     ToggleBar.jsx  CameraModeSwitch.jsx  Hud.jsx  Crosshair.jsx
     HelpOverlay.jsx  SettingsPanel.jsx
@@ -744,7 +752,7 @@ useFrame((_, rawDt) => {                         // priority -1: 천체 갱신 �
 | 4 ✅ | 하늘 표현 | 별 5,044개(등급 크기·색지수 색, draw call 1회), 별자리 88개 선·한글 이름(글자 스프라이트), 절차적 은하수, 황도선·천구 적도, 황도면 무한 그리드(높이·거리 기반 간격 전환), 거리 링(1~50 AU), 표시 토글(O/K/B) | 오리온자리 좌우·상하 반전 없음(테스트); 2026-09-10 태양이 레굴루스와 데네볼라 사이(사자자리, 테스트); 황도 북극 둘레에 작은곰·케페우스·카시오페이아자리, 카시오페이아·백조·용골자리 쪽에 은하수(화면 확인); 그리드 간격 전환 확인 |
 | 5 ✅ | 자전과 기울기 | IAU 자전축·자전각(astronomy-engine + 왜소행성 모델), 프레임마다 천체 방향 갱신, 자전축·적도·본초자오선 표시, 확인용 임시 시점 이동 | 하지·동지 태양 직하점 위도 ±23.44°(테스트); 춘분 12:00 UTC 직하점이 적도 위 동경 약 1.9°(균시차, 테스트); 항성일 23.9345시간; 행성 8개 기울기가 NASA 값과 0.6° 이내; 금성·천왕성·명왕성 역자전(테스트); 화성 자전축 기울기 화면 확인 |
 | 6 ✅ | 텍스처와 조명 | 텍스처 14개(WebP), 태양 Bloom, 태양 점광원(빛 감쇠 토글), 지구 셰이더(낮·밤·도시 불빛·바다 반사), 구름층, 대기 테두리, 토성 고리(방사형 UV), 로딩 진행률, 출처 표기 (렌즈 플레어는 10단계로 미룸) | 텍스처 13개 로드·셰이더 컴파일 오류 없음 확인; 도시 불빛·명암 경계, 고리 방향은 화면 확인 필요 |
-| 7 | 상호작용과 라벨 | 선택, 점 마커, 라벨 겹침·가림 처리, 궤도선 꼬리 페이드, 정보 패널, 궤도 모드 대상 추적, **자동 비행(Go-to)** | 두 스케일 모드 모두 모든 천체 클릭 가능; 태양 뒤 천체의 라벨이 숨겨짐; 1년/초 가속 중에도 선택한 행성이 화면 중앙에 고정; 수성→해왕성 자동 비행이 6초 이내 |
+| 7 ✅ | 상호작용과 라벨 | 천체 클릭(선택)·더블클릭(자동 비행), 점 마커, 라벨 겹침·가림 처리, 궤도선 꼬리 페이드·선택 강조, 정보 패널(실시간 값·기본 정보·케플러 계산 과정), 천체 추적, 자동 비행(로그 거리 보간), 단축키 L / G / Esc | 라벨 겹침·가림·화면 반지름·비행 시간 계산 테스트(수성→해왕성 6초 이내); 지구·토성 자동 비행과 추적, 정보 패널 값, 지구 명암 경계·도시 불빛 위치(서경 50도 직하점), 토성 고리 방향 화면 확인. 1년/초 가속 중 추적은 브라우저 창이 가려져 프레임이 느려 화면으로는 확인 못 함 |
 | 8 | **자유 비행** | `InputManager`, 키맵, 포인터 락, 수평 고정/6DOF 시점, 거리 비례 속도·관성, 기준 좌표계 잠금, 충돌 방지, 모드 전환, HUD, 설정 | 아래 체크리스트 전부 통과 |
 | 9 | 위성 | 달(`astronomy-engine`, 조석 고정), 갈릴레이 위성(선택) | 몇몇 날짜에서 지구에서 본 달의 위상이 실제 월령과 일치 |
 | 10 | UI 완성과 교육 기능 | 레이아웃, 검색, 도움말, 가이드 투어, 한글 콘텐츠, 출처 표기, 성능 최적화, 태블릿 대응 | 투어가 끝까지 동작; 중급 노트북 60 fps; 기본 텍스처 GPU 메모리 약 150 MB 미만 |

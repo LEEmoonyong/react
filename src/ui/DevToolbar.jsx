@@ -4,13 +4,14 @@ import { useViewShortcuts } from './useViewShortcuts.js'
 
 const blur = (event) => event.currentTarget.blur()
 
-// 확인용 임시 조작판. 10단계에서 제대로 된 UI로 바뀐다.
+// 확인용 임시 조작판. 10단계에서 천체 목록·토글 막대 같은 정식 UI로 바뀐다.
 export default function DevToolbar() {
   const state = useSimStore()
   useViewShortcuts()
 
   const toggles = [
     ['궤도선', state.showOrbits, state.toggleOrbits, 'O'],
+    ['이름', state.showLabels, state.toggleLabels, 'L'],
     ['별자리', state.showConstellations, state.toggleConstellations, 'K'],
     ['그리드', state.showGrid, state.toggleGrid, 'B'],
     ['기준선', state.showCelestialLines, state.toggleCelestialLines, null],
@@ -33,17 +34,17 @@ export default function DevToolbar() {
         </button>
       ))}
       <select
-        value={state.focusBodyId ?? ''}
+        value=""
         onChange={(event) => {
-          state.setFocusBodyId(event.target.value || null)
+          if (event.target.value) state.goto(event.target.value)
           event.currentTarget.blur()
         }}
-        aria-label="시점"
+        aria-label="천체로 이동"
       >
-        <option value="">시점: 전체</option>
+        <option value="">천체로 이동…</option>
         {BODY_IDS.map((id) => (
           <option key={id} value={id}>
-            시점: {BODIES[id].name}
+            {BODIES[id].name}
           </option>
         ))}
       </select>

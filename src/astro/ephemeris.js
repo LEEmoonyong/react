@@ -63,6 +63,17 @@ export function standishPlanetPosition(id, jdTT, table = 'auto', out = {}) {
   return standishPosition(PLANET_TABLE2[id], T, PLANET_TABLE2B[id], out)
 }
 
+/**
+ * 행성의 JPL Standish 평균 궤도 요소. 정보 패널에서 케플러 계산 과정을 보여 줄 때 쓴다.
+ * @param {'auto'|'table1'|'table2'} table auto: 1800–2050년은 Table 1, 그 밖은 Table 2
+ */
+export function standishPlanetElements(id, jdTT, table = 'auto') {
+  const useTable1 = table === 'table1' || (table === 'auto' && inRange(jdTT, TABLE1_YEARS_JD))
+  const T = centuriesSinceJ2000(jdTT)
+  if (useTable1) return standishElements(PLANET_TABLE1[id], T)
+  return standishElements(PLANET_TABLE2[id], T, PLANET_TABLE2B[id])
+}
+
 /** 천체의 태양 중심 J2000 황도 좌표, AU */
 export function heliocentricPosition(id, jdTT, out = {}) {
   if (isEngineEra(id, jdTT)) return engineHeliocentric(id, jdTT, out)

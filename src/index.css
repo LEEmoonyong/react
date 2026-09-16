@@ -394,3 +394,208 @@ body,
 .credits a:hover {
   text-decoration: underline;
 }
+
+/* 천체 이름표와 점 마커 */
+.label-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.body-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  visibility: hidden;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: none;
+}
+
+.body-label > span {
+  pointer-events: auto;
+}
+
+.body-label-dot {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.35);
+}
+
+.body-label[data-marker='0'] .body-label-dot {
+  display: none;
+}
+
+.body-label-name {
+  position: absolute;
+  left: var(--label-offset, 10px);
+  top: -9px;
+  height: 18px;
+  line-height: 18px;
+  white-space: nowrap;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: #b7cfe6;
+  text-shadow: 0 0 3px #000, 0 0 6px #000;
+}
+
+.body-label.kind-dwarf .body-label-name {
+  color: #d9a066;
+  font-size: 11px;
+}
+
+.body-label.kind-star .body-label-name {
+  color: #ffd98a;
+}
+
+.body-label.is-hovered .body-label-name {
+  color: #ffffff;
+}
+
+.body-label.is-selected .body-label-name {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.body-label.is-selected .body-label-dot {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+
+/* 정보 패널 */
+.info-panel {
+  position: absolute;
+  top: 64px;
+  right: 16px;
+  bottom: 190px;
+  width: min(340px, 42vw);
+  overflow-y: auto;
+  padding: 16px 18px;
+  background: rgba(9, 20, 36, 0.88);
+  border: 1px solid #1f466e;
+  border-radius: 6px;
+  color: #cfe2f5;
+  font-size: 13px;
+  backdrop-filter: blur(6px);
+}
+
+.info-panel header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.info-panel h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  color: #eaf3ff;
+}
+
+.info-kind {
+  font-size: 12px;
+  color: #7fb2e0;
+}
+
+.info-close {
+  border: 0;
+  background: none;
+  color: #7fa3c7;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.info-description {
+  margin: 10px 0 12px;
+  line-height: 1.55;
+  color: #b9cfe4;
+}
+
+.info-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.info-actions button {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid #2f5a86;
+  border-radius: 3px;
+  background: rgba(14, 32, 56, 0.9);
+  color: #cfe2f5;
+  font: inherit;
+  cursor: pointer;
+}
+
+.info-actions button:hover {
+  border-color: #5fa0dc;
+}
+
+.info-actions button.is-active {
+  background: #1d63b0;
+  border-color: #4a9be8;
+  color: #fff;
+}
+
+.info-panel h3 {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: #6f96bb;
+}
+
+.info-panel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.info-panel dt {
+  color: #7f9fbf;
+  white-space: nowrap;
+}
+
+.info-panel dd {
+  margin: 0;
+  color: #e3eef9;
+  font-variant-numeric: tabular-nums;
+}
+
+.info-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #e0b26a;
+}
+
+.info-steps {
+  margin-top: 14px;
+}
+
+.info-steps summary {
+  cursor: pointer;
+  color: #7fb2e0;
+}
+
+.info-steps ol {
+  margin: 8px 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+.info-steps p {
+  margin: 0;
+  line-height: 1.5;
+  color: #9fb8d0;
+}

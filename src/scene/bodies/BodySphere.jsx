@@ -6,6 +6,7 @@ import { bodyPositions } from '../../sim/bodyPositions.js'
 import { sceneRadius } from '../../sim/scale.js'
 import { useSimStore } from '../../store/useSimStore.js'
 import BodyAxes from './BodyAxes.jsx'
+import { bodyPointerHandlers } from './bodyPointer.js'
 import EarthSurface from './EarthSurface.jsx'
 import Rings from './Rings.jsx'
 import { PlainSphere, TexturedSphere } from './TexturedSphere.jsx'
@@ -32,7 +33,7 @@ export default function BodySphere({ id }) {
   else if (body.texture) surface = <TexturedSphere radius={radius} file={body.texture} />
 
   return (
-    <group ref={group}>
+    <group ref={group} {...bodyPointerHandlers(id)}>
       <Suspense fallback={fallback}>{surface}</Suspense>
       {body.rings && (
         <Suspense fallback={null}>

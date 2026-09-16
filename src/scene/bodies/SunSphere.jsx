@@ -6,6 +6,7 @@ import { bodyOrientations } from '../../sim/bodyOrientations.js'
 import { sceneRadius } from '../../sim/scale.js'
 import { useSimStore } from '../../store/useSimStore.js'
 import BodyAxes from './BodyAxes.jsx'
+import { bodyPointerHandlers } from './bodyPointer.js'
 import { useColorTexture } from './textures.js'
 
 // 1보다 밝은 색을 써서 Bloom 효과의 기준 밝기를 넘기게 한다 (빛 번짐)
@@ -33,7 +34,7 @@ export default function SunSphere() {
   }, -1)
 
   return (
-    <group ref={group}>
+    <group ref={group} {...bodyPointerHandlers('sun')}>
       <Suspense
         fallback={
           <mesh>
