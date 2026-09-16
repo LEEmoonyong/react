@@ -98,7 +98,8 @@ export default function FreeFlyControls() {
       }
       if (event.button !== 0) return
       if (isLocked()) selectAtCrosshair()
-      else canvas.requestPointerLock?.()
+      // 포인터 락을 쓸 수 없는 환경(iframe 권한 등)에서는 우클릭 드래그로 시점을 돌린다
+      else canvas.requestPointerLock?.()?.catch?.(() => {})
     }
     const onPointerUp = (event) => {
       if (event.button === 2) rightDragging.current = false

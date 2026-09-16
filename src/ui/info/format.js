@@ -30,8 +30,9 @@ export function formatDurationSeconds(seconds) {
   return `${Math.floor(s / 86_400)}일 ${Math.round((s % 86_400) / 3600)}시간`
 }
 
-/** 일 → "365.3일 (1.00년)" 또는 "88.0일" */
+/** 일 → "365.3일 (1.00년)", "88.0일", "1.77일" */
 export function formatPeriodDays(days) {
+  if (days < 10) return `${days.toFixed(2)}일`
   if (days < 365.25) return `${days.toFixed(1)}일`
   return `${formatKoreanNumber(days)}일 (${(days / 365.25).toFixed(2)}년)`
 }

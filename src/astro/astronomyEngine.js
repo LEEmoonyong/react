@@ -1,4 +1,4 @@
-import { AstroTime, Body, GeoMoon, HelioState, HelioVector } from 'astronomy-engine'
+import { AstroTime, Body, GeoMoon, GeoMoonState, HelioState, HelioVector, JupiterMoons } from 'astronomy-engine'
 import { JD_J2000 } from './constants.js'
 import { equatorialToEcliptic } from './frames.js'
 
@@ -41,4 +41,31 @@ export function engineHeliocentricState(id, jdTT) {
 /** 달의 지구 중심 J2000 황도 좌표, AU */
 export function moonGeocentric(jdTT, out = {}) {
   return equatorialToEcliptic(GeoMoon(timeFromJdTT(jdTT)), out)
+}
+
+/** 달의 지구 중심 J2000 황도 위치(AU)와 속도(AU/일) */
+export function moonGeocentricState(jdTT) {
+  const s = GeoMoonState(timeFromJdTT(jdTT))
+  return {
+    position: equatorialToEcliptic({ x: s.x, y: s.y, z: s.z }),
+    velocity: equatorialToEcliptic({ x: s.vx, y: s.vy, z: s.vz }),
+  }
+}
+
+export const JUPITER_MOON_IDS = ['io', 'europa', 'ganymede', 'callisto']
+
+// 네 위성을 한 번에 계산하므로 같은 시각의 결과를 재사용한다 (한 프레임에 네 번 불리는 경우)
+let jupiterCache = { jdTT: NaN, moons: null }
+
+/** 갈릴레이 위성의 목성 중심 J2000 황도 위치(AU)와 속도(AU/일) */
+export function jupiterMoonState(id, jdTT) {
+  if (jupiterCache.jdTT !== jdTT) {
+    jupiterCache = { jdTT, moons: JupiterMoons(timeFromJdTT(jdTT)) }
+  }
+  const s = jupiterCache.moons[id]
+  if (!s) throw new Error(`목성 위성이 아닙니다: ${id}`)
+  return {
+    position: equatorialToEcliptic({ x: s.x, y: s.y, z: s.z }),
+    velocity: equatorialToEcliptic({ x: s.vx, y: s.vy, z: s.vz }),
+  }
 }

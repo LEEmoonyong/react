@@ -454,6 +454,11 @@ body,
   font-size: 11px;
 }
 
+.body-label.kind-moon .body-label-name {
+  color: #aeb8c4;
+  font-size: 11px;
+}
+
 .body-label.kind-star .body-label-name {
   color: #ffd98a;
 }

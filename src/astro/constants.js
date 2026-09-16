@@ -26,3 +26,17 @@ export const GM_SUN_KM3_S2 = 1.32712440018e11
 
 /** 태양 중력 상수 GM, AU³/일² — 상태 벡터에서 궤도 요소를 구할 때 쓴다 */
 export const GM_SUN_AU3_D2 = (GM_SUN_KM3_S2 * SECONDS_PER_DAY ** 2) / AU_KM ** 3
+
+/** 지구 중력 상수 GM, km³/s² — DE440 */
+export const GM_EARTH_KM3_S2 = 398_600.435507
+
+/** 달 중력 상수 GM, km³/s² — DE440 */
+export const GM_MOON_KM3_S2 = 4_902.800118
+
+/** 목성 중력 상수 GM(목성 본체), km³/s² — JUP365 */
+export const GM_JUPITER_KM3_S2 = 126_686_531.9
+
+/** GM 단위 변환: km³/s² → AU³/일² */
+export function gmToAu3PerDay2(gmKm3S2) {
+  return (gmKm3S2 * SECONDS_PER_DAY ** 2) / AU_KM ** 3
+}

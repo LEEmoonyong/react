@@ -83,25 +83,39 @@ export function resolveCollision(position, velocity, spheres, margin = 0.02) {
 /**
  * 기준 천체(카메라가 함께 따라 움직일 천체)를 고른다.
  * 반지름의 enter배 안으로 들어오면 잠그고, exit배 밖으로 나가야 풀어서 경계에서 깜빡이지 않게 한다.
+ * 위성(parent가 있는 구)은 모행성 영향권 안에 있으므로 더 좁은 범위(moonEnter·moonExit)를 쓰고,
+ * 모행성에 잠겨 있어도 위성 범위에 들어가면 위성으로 바꾼다.
  * @param {string|null} currentId
  * @param {{x,y,z}} position
- * @param {{id:string, center:{x,y,z}, radius:number}[]} spheres 태양은 넣지 않는다 (움직이지 않음)
+ * @param {{id:string, parent?:string|null, center:{x,y,z}, radius:number}[]} spheres 태양은 넣지 않는다 (움직이지 않음)
  */
-export function pickReferenceBody(currentId, position, spheres, enter = 40, exit = 60) {
-  const distanceTo = ({ center }) =>
-    Math.hypot(position.x - center.x, position.y - center.y, position.z - center.z)
+export function pickReferenceBody(
+  currentId,
+  position,
+  spheres,
+  { enter = 40, exit = 60, moonEnter = 10, moonExit = 15 } = {},
+) {
+  const ratioOf = ({ center, radius }) =>
+    Math.hypot(position.x - center.x, position.y - center.y, position.z - center.z) / radius
+  const enterOf = (sphere) => (sphere.parent ? moonEnter : enter)
+  const exitOf = (sphere) => (sphere.parent ? moonExit : exit)
+
+  const closest = (candidates) => {
+    let best = null
+    let bestRatio = Infinity
+    for (const sphere of candidates) {
+      const ratio = ratioOf(sphere)
+      if (ratio < enterOf(sphere) && ratio < bestRatio) {
+        best = sphere.id
+        bestRatio = ratio
+      }
+    }
+    return best
+  }
 
   const current = spheres.find((s) => s.id === currentId)
-  if (current && distanceTo(current) < current.radius * exit) return currentId
-
-  let best = null
-  let bestRatio = Infinity
-  for (const sphere of spheres) {
-    const ratio = distanceTo(sphere) / sphere.radius
-    if (ratio < enter && ratio < bestRatio) {
-      best = sphere.id
-      bestRatio = ratio
-    }
+  if (current && ratioOf(current) < exitOf(current)) {
+    return closest(spheres.filter((s) => s.parent === currentId)) ?? currentId
   }
-  return best
+  return closest(spheres)
 }

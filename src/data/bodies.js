@@ -1,9 +1,10 @@
 // 천체의 기본 정보. 반지름은 평균 반지름(km), 색은 텍스처가 없을 때 쓰는 근사색이다.
 // texture는 public/textures/ 안의 파일 (scripts/fetch-textures.mjs가 생성, Solar System Scope CC BY 4.0).
-// 질량·중력·설명 같은 정보 패널용 데이터는 7단계에서 추가한다.
+// 질량·중력·설명 같은 정보 패널용 데이터는 bodyInfo.js에 있다.
 
 const PLANET_ORBIT_COLOR = '#6d86a6'
 const DWARF_ORBIT_COLOR = '#c98544'
+const MOON_ORBIT_COLOR = '#8f9aa8'
 
 export const BODIES = {
   sun: { name: '태양', kind: 'star', radiusKm: 695_700, color: '#ffd27a', texture: 'sun.webp' },
@@ -86,9 +87,29 @@ export const BODIES = {
   eris: { name: '에리스', kind: 'dwarf', radiusKm: 1163, color: '#d7d7d2', orbitColor: DWARF_ORBIT_COLOR },
   haumea: { name: '하우메아', kind: 'dwarf', radiusKm: 798, color: '#cfc8bd', orbitColor: DWARF_ORBIT_COLOR },
   makemake: { name: '마케마케', kind: 'dwarf', radiusKm: 715, color: '#c4a58e', orbitColor: DWARF_ORBIT_COLOR },
+  // 위성: parent는 모행성. 갈릴레이 위성은 받아 둔 전구 텍스처가 없어 단색으로 둔다
+  moon: {
+    name: '달',
+    kind: 'moon',
+    parent: 'earth',
+    radiusKm: 1737.4,
+    color: '#b8b5ae',
+    orbitColor: MOON_ORBIT_COLOR,
+    texture: 'moon.webp',
+  },
+  io: { name: '이오', kind: 'moon', parent: 'jupiter', radiusKm: 1821.6, color: '#d8c26a', orbitColor: MOON_ORBIT_COLOR },
+  europa: { name: '유로파', kind: 'moon', parent: 'jupiter', radiusKm: 1560.8, color: '#cbbba1', orbitColor: MOON_ORBIT_COLOR },
+  ganymede: { name: '가니메데', kind: 'moon', parent: 'jupiter', radiusKm: 2634.1, color: '#9d9284', orbitColor: MOON_ORBIT_COLOR },
+  callisto: { name: '칼리스토', kind: 'moon', parent: 'jupiter', radiusKm: 2410.3, color: '#6e655b', orbitColor: MOON_ORBIT_COLOR },
 }
 
 export const BODY_IDS = Object.keys(BODIES)
 
-/** 태양을 도는 천체 (태양 제외) */
+/** 태양을 제외한 모든 천체 (위치를 매 프레임 계산하는 대상) */
 export const ORBITING_IDS = BODY_IDS.filter((id) => id !== 'sun')
+
+/** 태양을 직접 도는 천체 (행성·왜소행성) */
+export const HELIO_IDS = ORBITING_IDS.filter((id) => !BODIES[id].parent)
+
+/** 행성을 도는 위성 */
+export const MOON_IDS = ORBITING_IDS.filter((id) => BODIES[id].parent)

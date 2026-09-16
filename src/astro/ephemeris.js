@@ -7,6 +7,7 @@ import {
 } from '../data/planetElements.js'
 import { SMALL_BODY_ELEMENT_SETS } from '../data/smallBodyElements.js'
 import { engineHeliocentric, engineHeliocentricState } from './astronomyEngine.js'
+import { earthOffsetFromBarycenter, isMoon, moonElements, moonOffset, moonParent } from './moons.js'
 import { propagateMeanMotion, standishElements, standishPosition } from './kepler.js'
 import { elementsFromState } from './orbitElements.js'
 import { calendarToJd, centuriesSinceJ2000 } from './time.js'
@@ -74,8 +75,9 @@ export function standishPlanetElements(id, jdTT, table = 'auto') {
   return standishElements(PLANET_TABLE2[id], T, PLANET_TABLE2B[id])
 }
 
-/** 천체의 태양 중심 J2000 황도 좌표, AU */
+/** 천체의 태양 중심 J2000 황도 좌표, AU. 지구는 지구–달 질량중심 위치다 */
 export function heliocentricPosition(id, jdTT, out = {}) {
+  if (isMoon(id)) return moonHeliocentric(id, jdTT, out)
   if (isEngineEra(id, jdTT)) return engineHeliocentric(id, jdTT, out)
   if (isPlanet(id)) return standishPlanetPosition(id, jdTT, 'table2', out)
   if (id === 'pluto') return engineHeliocentric(id, jdTT, out)
@@ -84,12 +86,34 @@ export function heliocentricPosition(id, jdTT, out = {}) {
   throw new Error(`알 수 없는 천체: ${id}`)
 }
 
+const moonScratch = {}
+const offsetScratch = {}
+
+// 위성 = 모행성 + 모행성 중심 위치. 달의 모행성 위치는 지구–달 질량중심이므로 지구 중심으로 옮긴다.
+function moonHeliocentric(id, jdTT, out) {
+  const parent = moonParent(id)
+  heliocentricPosition(parent, jdTT, out)
+  const offset = moonOffset(id, jdTT, moonScratch)
+  out.x += offset.x
+  out.y += offset.y
+  out.z += offset.z
+  if (parent === 'earth') {
+    const shift = earthOffsetFromBarycenter(jdTT, offset, offsetScratch)
+    out.x += shift.x
+    out.y += shift.y
+    out.z += shift.z
+  }
+  return out
+}
+
 /**
  * 궤도선을 그릴 케플러 요소. 위치와 같은 근거로 계산하므로 천체가 궤도선 위에 정확히 놓인다.
  * astronomy-engine을 쓰는 기간에는 그 순간의 위치·속도로 구한 접촉 궤도다.
+ * 위성은 모행성 중심 궤도 요소를 돌려준다 (a는 모행성 중심에서의 거리).
  * @returns {{a:number, e:number, I:number, omega:number, Omega:number, M:number, n?:number}}
  */
 export function osculatingElements(id, jdTT) {
+  if (isMoon(id)) return moonElements(id, jdTT)
   if (isEngineEra(id, jdTT) || id === 'pluto') {
     const { position, velocity } = engineHeliocentricState(id, jdTT)
     return elementsFromState(position, velocity)
@@ -119,6 +143,9 @@ export function osculatingElements(id, jdTT) {
  * @returns {{method: string, quality: 'good'|'reduced'|'out-of-range'}}
  */
 export function ephemerisSource(id, jdTT) {
+  if (isMoon(id)) {
+    return { method: 'astronomy-engine', quality: inRange(jdTT, ENGINE_YEARS_JD) ? 'good' : 'reduced' }
+  }
   if (isEngineEra(id, jdTT)) return { method: 'astronomy-engine', quality: 'good' }
   if (id === 'pluto') return { method: 'astronomy-engine', quality: 'reduced' }
   if (isPlanet(id)) {

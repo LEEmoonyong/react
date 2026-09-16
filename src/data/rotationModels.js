@@ -2,6 +2,7 @@ import { OBLIQUITY_J2000_DEG } from '../astro/constants.js'
 
 // astronomy-engine의 RotationAxis가 지원하지 않는 천체의 자전 모델 (IAU WGCCRE 형식).
 // ra0, dec0: J2000 자전축 북극의 적경·적위(도)
+// ra1, dec1: 율리우스 세기당 변화(도, 생략하면 0)
 // W0: J2000 기준 본초자오선 각(도), Wdot: 하루 동안 도는 각(도/일, 음수면 역자전)
 
 // 자전축 방향이 알려지지 않은 천체는 황도 북극(적경 270도)으로 둔다
@@ -14,4 +15,10 @@ export const ROTATION_MODELS = {
   eris: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 360 / 15.79 },
   haumea: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 360 / (3.9155 / 24) },
   makemake: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 360 / (22.83 / 24) },
+  // 갈릴레이 위성 — IAU WGCCRE 2015. 목성 섭동에 의한 주기항(최대 약 0.7도)은 생략했다.
+  // 자전 주기가 공전 주기와 같아(조석 고정) 경도 0도가 늘 목성 쪽을 향한다.
+  io: { ra0: 268.05, ra1: -0.009, dec0: 64.5, dec1: 0.003, W0: 200.39, Wdot: 203.4889538 },
+  europa: { ra0: 268.08, ra1: -0.009, dec0: 64.51, dec1: 0.003, W0: 36.022, Wdot: 101.3747235 },
+  ganymede: { ra0: 268.2, ra1: -0.009, dec0: 64.57, dec1: 0.003, W0: 44.064, Wdot: 50.3176081 },
+  callisto: { ra0: 268.72, ra1: -0.009, dec0: 64.83, dec1: 0.003, W0: 259.51, Wdot: 21.5710715 },
 }

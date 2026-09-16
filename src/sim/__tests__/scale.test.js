@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AU_KM } from '../../astro/constants.js'
-import { sceneDistance, sceneRadius, toScene } from '../scale.js'
+import { sceneDistance, sceneMoonOffset, sceneRadius, toScene } from '../scale.js'
 
 describe('실제 스케일', () => {
   it('1 AU가 1 unit이다', () => {
@@ -49,5 +49,49 @@ describe('toScene', () => {
 
   it('원점은 원점으로 간다', () => {
     expect(toScene({ x: 0, y: 0, z: 0 }, 'educational')).toEqual({ x: 0, y: 0, z: -0 })
+  })
+})
+
+describe('sceneMoonOffset', () => {
+  const EARTH_KM = 6371
+  const moon = { x: 384_400 / AU_KM, y: 0, z: 0 }
+
+  it('실제 스케일에서는 실제 거리(AU)를 축만 바꿔 쓴다', () => {
+    expect(sceneMoonOffset({ x: 0.001, y: 0.002, z: 0.003 }, EARTH_KM, 'real')).toEqual({ x: 0.001, y: 0.003, z: -0.002 })
+  })
+
+  it('교육용 스케일에서 달은 지구 반지름의 약 7.8배 거리에 있다', () => {
+    const offset = sceneMoonOffset(moon, EARTH_KM, 'educational')
+    const earthRadius = sceneRadius(EARTH_KM, 'educational')
+    expect(offset.x / earthRadius).toBeCloseTo(Math.sqrt(384_400 / EARTH_KM), 6)
+  })
+
+  it('교육용 스케일에서도 위성이 모행성·서로와 겹치지 않고 거리 순서를 지킨다', () => {
+    const JUPITER_KM = 69_911
+    const moons = [
+      [421_700, 1821.6],
+      [671_034, 1560.8],
+      [1_070_412, 2634.1],
+      [1_882_709, 2410.3],
+    ]
+    let previousOuter = sceneRadius(JUPITER_KM, 'educational')
+    for (const [distanceKm, radiusKm] of moons) {
+      const center = sceneMoonOffset({ x: distanceKm / AU_KM, y: 0, z: 0 }, JUPITER_KM, 'educational').x
+      const radius = sceneRadius(radiusKm, 'educational')
+      expect(center - radius).toBeGreaterThan(previousOuter)
+      previousOuter = center + radius
+    }
+    // 달도 지구와 겹치지 않고, 지구 궤도(10 unit)에 비해 작은 범위에 머문다
+    const moonCenter = sceneMoonOffset(moon, EARTH_KM, 'educational').x
+    expect(moonCenter - sceneRadius(1737.4, 'educational')).toBeGreaterThan(sceneRadius(EARTH_KM, 'educational'))
+    expect(moonCenter).toBeLessThan(1.5)
+  })
+
+  it('방향은 그대로 두고 거리만 바꾼다', () => {
+    const v = { x: 0.001, y: -0.002, z: 0.0005 }
+    const o = sceneMoonOffset(v, EARTH_KM, 'educational')
+    const scale = o.x / v.x
+    expect(o.y / v.z).toBeCloseTo(scale, 9)
+    expect(-o.z / v.y).toBeCloseTo(scale, 9)
   })
 })

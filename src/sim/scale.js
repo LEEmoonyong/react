@@ -37,6 +37,27 @@ export function toScene(vAU, mode, out = {}) {
   return out
 }
 
+/**
+ * 모행성 중심 위성 위치(황도, AU) → 모행성 기준 씬 오프셋.
+ * real        : 실제 거리 그대로.
+ * educational : 행성 반지름을 크게 키웠으므로 위성 거리도 "모행성 반지름의 몇 배"를 기준으로 잡는다.
+ *               씬 거리 = 모행성 씬 반지름 × √(실제 거리 / 모행성 반지름).
+ *               달(60배) → 약 7.7배, 이오(5.9배) → 2.4배, 칼리스토(26배) → 5.1배로 순서를 지킨 채 압축한다.
+ */
+export function sceneMoonOffset(offsetAU, parentRadiusKm, mode, out = {}) {
+  const { x, y, z } = offsetAU
+  let k = 1
+  if (mode !== 'real') {
+    const r = Math.hypot(x, y, z)
+    const ratio = (r * AU_KM) / parentRadiusKm
+    k = r > 0 ? (sceneRadius(parentRadiusKm, mode) * Math.sqrt(ratio)) / r : 0
+  }
+  out.x = x * k
+  out.y = z * k
+  out.z = -y * k
+  return out
+}
+
 /** 모드별 기본 카메라 위치 */
 export const DEFAULT_VIEW = {
   educational: [0, 28, 52],

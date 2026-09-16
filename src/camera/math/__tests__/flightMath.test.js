@@ -105,4 +105,24 @@ describe('pickReferenceBody', () => {
   it('여러 천체 영향권이 겹치면 반지름 대비 더 가까운 쪽을 고른다', () => {
     expect(pickReferenceBody(null, { x: 14.9, y: 0, z: 0 }, [earth, mars])).toBe('mars')
   })
+
+  describe('위성', () => {
+    // 지구 반지름 0.3, 달은 지구에서 3 떨어져 있고 반지름 0.1
+    const moon = { id: 'moon', parent: 'earth', center: { x: 3, y: 0, z: 0 }, radius: 0.1 }
+    const planet = { id: 'earth', center: { x: 0, y: 0, z: 0 }, radius: 0.3 }
+
+    it('지구에 잠겨 있어도 달 반지름의 10배 안으로 가면 달로 바꾼다', () => {
+      expect(pickReferenceBody('earth', { x: 2.5, y: 0, z: 0 }, [planet, moon])).toBe('moon') // 달까지 5R
+      expect(pickReferenceBody('earth', { x: 1.5, y: 0, z: 0 }, [planet, moon])).toBe('earth') // 달까지 15R
+    })
+
+    it('달에서는 15배까지 유지하고, 벗어나면 지구로 돌아간다', () => {
+      expect(pickReferenceBody('moon', { x: 1.8, y: 0, z: 0 }, [planet, moon])).toBe('moon') // 12R
+      expect(pickReferenceBody('moon', { x: 1.2, y: 0, z: 0 }, [planet, moon])).toBe('earth') // 18R, 지구까지 4R
+    })
+
+    it('잠긴 천체가 없으면 반지름 대비 가까운 쪽을 고른다', () => {
+      expect(pickReferenceBody(null, { x: 2.5, y: 0, z: 0 }, [planet, moon])).toBe('moon')
+    })
+  })
 })

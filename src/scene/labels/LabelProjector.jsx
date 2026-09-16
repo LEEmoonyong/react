@@ -1,9 +1,8 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useRef } from 'react'
 import { Vector3 } from 'three'
-import { BODIES, BODY_IDS } from '../../data/bodies.js'
-import { bodyPositions } from '../../sim/bodyPositions.js'
-import { sceneRadius } from '../../sim/scale.js'
+import { sceneSpheres } from '../../camera/sceneSpheres.js'
+import { BODIES } from '../../data/bodies.js'
 import { useSimStore } from '../../store/useSimStore.js'
 import { projectedRadiusPx, resolveOverlaps, segmentHitsSphere } from './labelLayout.js'
 import { labelElements } from './labelRegistry.js'
@@ -11,14 +10,16 @@ import { labelElements } from './labelRegistry.js'
 // 천체 위치를 화면 좌표로 옮겨 라벨·점 마커를 배치한다.
 // - 화면에서 3px보다 작은 천체는 점 마커로 보여 준다 (실제 스케일에서도 위치를 찾고 클릭할 수 있게)
 // - 태양·행성 뒤에 가려진 천체의 라벨은 숨긴다
-// - 라벨이 겹치면 우선순위(선택 > 태양 > 행성 > 왜소행성)가 낮은 것을 숨긴다
+// - 라벨이 겹치면 우선순위(선택 > 태양 > 행성 > 왜소행성 > 위성)가 낮은 것을 숨긴다
+// - 위성이 화면에서 모행성에 붙어 보일 만큼 멀리 있으면 위성의 라벨과 점을 숨긴다
 
-const PRIORITY = { star: 0, planet: 1, dwarf: 2 }
+const PRIORITY = { star: 0, planet: 1, dwarf: 2, moon: 3 }
 // 같은 종류끼리 겹치면 지구 라벨을 남긴다
 const priorityOf = (id, selectedId) => (id === selectedId ? -1 : id === 'earth' ? 0.5 : PRIORITY[BODIES[id].kind])
 const LABEL_HEIGHT = 18
 const MARKER_MAX_PX = 3
-const ORIGIN = { x: 0, y: 0, z: 0 }
+// 위성과 모행성 사이가 화면에서 (모행성 반지름 + 이 값)보다 가까우면 위성을 숨긴다
+const MOON_MIN_GAP_PX = 10
 const projected = new Vector3()
 
 export default function LabelProjector() {
@@ -31,11 +32,8 @@ export default function LabelProjector() {
     const { scaleMode, showLabels, selectedId } = useSimStore.getState()
     frame.current += 1
 
-    const spheres = BODY_IDS.map((id) => ({
-      id,
-      center: id === 'sun' ? ORIGIN : bodyPositions.get(id),
-      radius: sceneRadius(BODIES[id].radiusKm, scaleMode),
-    }))
+    const spheres = sceneSpheres(scaleMode)
+    const screen = new Map()
 
     const items = []
     for (const sphere of spheres) {
@@ -65,6 +63,7 @@ export default function LabelProjector() {
         widths.current.set(sphere.id, el.lastElementChild?.offsetWidth ?? 0)
       }
 
+      screen.set(sphere.id, { x, y, radiusPx })
       const isMarker = radiusPx < MARKER_MAX_PX
       const labelOffset = (isMarker ? 4 : Math.min(radiusPx, size.height)) + 6
       items.push({
@@ -74,6 +73,7 @@ export default function LabelProjector() {
         y,
         radiusPx,
         isMarker,
+        parent: sphere.parent,
         rect: {
           id: sphere.id,
           x: x + labelOffset,
@@ -84,6 +84,14 @@ export default function LabelProjector() {
           visible: inView && !occluded && (showLabels || sphere.id === selectedId),
         },
       })
+    }
+
+    for (const item of items) {
+      if (!item.parent || item.id === selectedId) continue
+      const parent = screen.get(item.parent)
+      if (!parent) continue
+      const gap = Math.hypot(item.x - parent.x, item.y - parent.y)
+      if (gap < Math.max(parent.radiusPx, MARKER_MAX_PX) + MOON_MIN_GAP_PX) item.rect.visible = false
     }
 
     const shown = resolveOverlaps(items.map((item) => item.rect))

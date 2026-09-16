@@ -1,5 +1,6 @@
 // 정보 패널에 보여 줄 고정 정보.
-// 출처: NASA Planetary Fact Sheet(행성·명왕성·태양), NASA Solar System Exploration(왜소행성).
+// 출처: NASA Planetary Fact Sheet(행성·명왕성·태양·달), NASA Solar System Exploration(왜소행성),
+// JPL Planetary Satellite Physical Parameters(갈릴레이 위성). 위성의 기온은 적도 부근 평균 표면 온도의 어림값이다.
 // 위성 수는 새로 발견되면 바뀌므로 2025년 기준이다.
 // 거리·공전 속도·공전 주기·자전 주기·자전축 기울기는 궤도·자전 계산에서 바로 구하므로 여기 두지 않는다.
 // null은 정밀한 값이 알려지지 않았거나 의미가 없는 항목이다.
@@ -8,6 +9,7 @@ export const KIND_LABEL = {
   star: '항성',
   planet: '행성',
   dwarf: '왜소행성',
+  moon: '위성',
 }
 
 export const BODY_INFO = {
@@ -149,5 +151,55 @@ export const BODY_INFO = {
     meanTempC: -239,
     moons: '1개',
     description: '카이퍼 벨트에서 명왕성 다음으로 밝게 보이는 왜소행성입니다. 표면이 메테인 얼음으로 덮여 있습니다.',
+  },
+  moon: {
+    massKg: 7.346e22,
+    densityKgM3: 3344,
+    gravityMS2: 1.62,
+    escapeKmS: 2.38,
+    meanTempC: null, // 낮 약 120°C, 밤 약 -170°C로 차이가 커서 평균을 따로 두지 않는다
+    moons: null,
+    description:
+      '지구의 하나뿐인 자연 위성입니다. 자전 주기와 공전 주기가 같아(조석 고정) 늘 같은 면이 지구를 향하고, 태양빛을 받는 면이 달라지며 위상이 바뀝니다.',
+  },
+  io: {
+    massKg: 8.932e22,
+    densityKgM3: 3528,
+    gravityMS2: 1.79,
+    escapeKmS: 2.56,
+    meanTempC: -143,
+    moons: null,
+    description:
+      '태양계에서 화산 활동이 가장 활발한 천체입니다. 목성과 다른 위성의 인력이 내부를 주물러 생기는 열(조석 가열)로 400개가 넘는 화산이 분출합니다.',
+  },
+  europa: {
+    massKg: 4.8e22,
+    densityKgM3: 3013,
+    gravityMS2: 1.31,
+    escapeKmS: 2.03,
+    meanTempC: -171,
+    moons: null,
+    description:
+      '얼음 표면 아래에 지구보다 많은 물을 담은 바다가 있을 것으로 보이는 위성입니다. 생명체가 살 수 있는 환경인지 유로파 클리퍼 탐사선이 조사할 예정입니다.',
+  },
+  ganymede: {
+    massKg: 1.4819e23,
+    densityKgM3: 1936,
+    gravityMS2: 1.43,
+    escapeKmS: 2.74,
+    meanTempC: -163,
+    moons: null,
+    description:
+      '태양계에서 가장 큰 위성으로 행성인 수성보다도 큽니다. 스스로 자기장을 만드는 유일한 위성입니다.',
+  },
+  callisto: {
+    massKg: 1.0759e23,
+    densityKgM3: 1834,
+    gravityMS2: 1.24,
+    escapeKmS: 2.44,
+    meanTempC: -139,
+    moons: null,
+    description:
+      '태양계에서 크레이터가 가장 빽빽한 천체 중 하나입니다. 지질 활동이 거의 없어 약 40억 년 전 표면이 그대로 남아 있습니다.',
   },
 }

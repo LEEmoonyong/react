@@ -20,6 +20,7 @@ const AE_BODY = {
   uranus: Body.Uranus,
   neptune: Body.Neptune,
   pluto: Body.Pluto,
+  moon: Body.Moon, // 칭동을 반영한 IAU 모델, 늘 같은 면이 지구를 향한다(조석 고정)
 }
 
 const cross = (a, b) => ({
@@ -66,7 +67,8 @@ function iauAngles(id, jdUT) {
   const model = ROTATION_MODELS[id]
   if (model) {
     const d = utToTT(jdUT) - JD_J2000
-    return { ra0: model.ra0, dec0: model.dec0, w: model.W0 + model.Wdot * d }
+    const T = d / 36_525
+    return { ra0: model.ra0 + (model.ra1 ?? 0) * T, dec0: model.dec0 + (model.dec1 ?? 0) * T, w: model.W0 + model.Wdot * d }
   }
   throw new Error(`자전 모델이 없는 천체: ${id}`)
 }
