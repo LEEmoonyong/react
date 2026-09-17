@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { BODIES } from '../../data/bodies.js'
 import { KIND_LABEL } from '../../data/bodyInfo.js'
 import { useSimStore } from '../../store/useSimStore.js'
+import { focusBody } from '../focusBody.js'
 import { searchBodies } from './searchBodies.js'
 
 const MAX_RESULTS = 8
@@ -20,7 +21,7 @@ export default function SearchBox() {
   const results = searchBodies(query).slice(0, MAX_RESULTS)
   const close = () => setSearchOpen(false)
   const choose = (id) => {
-    useSimStore.getState().goto(id)
+    focusBody(id)
     close()
   }
 

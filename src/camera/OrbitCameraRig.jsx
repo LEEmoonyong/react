@@ -126,6 +126,10 @@ export default function OrbitCameraRig() {
     if (state.cameraMode === 'fly') {
       syncToCamera(controls.current, camera, pointAhead(camera, Math.max(camera.position.length() * 0.1, 1e-4)))
       state.setCameraMode('orbit')
+    } else if (state.cameraMode === 'ground') {
+      // 지표면 관측에서 하늘에 없는 천체(탐사선 등)로 가면 궤도 모드로 돌아가 날아간다.
+      // 카메라 제어기는 관측 모드에 들어가기 전 자세를 그대로 갖고 있어 동기화하지 않는다.
+      state.setCameraMode('orbit')
     }
     startFlight(gotoRequest.id, gotoRequest.view)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- startFlight는 ref만 쓰는 함수라 매 렌더 새로 만들어도 동작이 같다

@@ -706,14 +706,14 @@ kbd {
     padding: 0 8px;
   }
 
-  .camera-modes {
+  .camera-modes .fly-mode {
     display: none;
   }
 }
 
 /* 터치 기기: 키보드와 마우스가 필요한 자유 비행은 감춘다 */
 @media (pointer: coarse) {
-  .camera-modes {
+  .camera-modes .fly-mode {
     display: none;
   }
 
@@ -772,4 +772,183 @@ kbd {
   margin: 6px 0 0;
   font-size: 11px;
   color: var(--text-muted);
+}
+
+/* ── 지표면 관측 ───────────────────────────────────────────────── */
+
+.ground-hud {
+  position: absolute;
+  top: 60px;
+  left: 12px;
+  width: min(400px, calc(100vw - 24px));
+  padding: 10px 14px;
+  background: rgba(9, 20, 36, 0.82);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+  backdrop-filter: blur(6px);
+}
+
+.ground-hud header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ground-hud header div {
+  margin-right: auto;
+}
+
+.ground-hud header strong {
+  color: var(--text-strong);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.ground-hud header small {
+  margin-left: 8px;
+  color: var(--text-muted);
+}
+
+.ground-hud button {
+  white-space: nowrap;
+}
+
+.ground-hud button,
+.site-list button {
+  padding: 3px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  background: var(--control-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ground-hud button:hover,
+.site-list button:hover {
+  border-color: var(--control-hover);
+}
+
+.ground-view {
+  margin: 6px 0;
+  color: #7fd0ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.ground-hud dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 0;
+}
+
+.ground-hud dt button {
+  min-width: 36px;
+}
+
+.ground-hud dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.ground-hud dd small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.ground-planets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ground-planets > span,
+.ground-planets em {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.ground-planets small {
+  color: var(--text-muted);
+}
+
+.ground-help {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.site-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 6px;
+}
+
+.site-list button {
+  padding: 8px;
+  font-size: 13px;
+}
+
+.site-list button.is-active {
+  background: var(--accent);
+  border-color: var(--accent-border);
+  color: #fff;
+}
+
+.site-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.site-custom label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.site-custom input {
+  width: 140px;
+  padding: 6px 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  background: var(--control-bg);
+  color: var(--text-strong);
+  font: inherit;
+}
+
+.site-custom button {
+  padding: 7px 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: 3px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.site-custom button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ground-hud.is-collapsed dl,
+.ground-hud.is-collapsed .ground-planets,
+.ground-hud.is-collapsed .ground-help {
+  display: none;
+}
+
+/* 낮 하늘처럼 밝은 배경에서도 날짜·시각이 읽히도록 */
+.time-readout {
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.6);
 }

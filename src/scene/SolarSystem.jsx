@@ -1,6 +1,5 @@
 import { HELIO_IDS, MOON_IDS, SPACECRAFT_BODY_IDS } from '../data/bodies.js'
 import { useSimStore } from '../store/useSimStore.js'
-import SimulationDriver from './SimulationDriver.jsx'
 import BodySphere from './bodies/BodySphere.jsx'
 import CometTails from './bodies/CometTails.jsx'
 import SpacecraftBody from './bodies/SpacecraftBody.jsx'
@@ -19,7 +18,6 @@ export default function SolarSystem() {
 
   return (
     <>
-      <SimulationDriver />
       <SunSphere />
       {NATURAL_IDS.map((id) => (
         <BodySphere key={id} id={id} />

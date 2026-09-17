@@ -24,6 +24,11 @@ export default function ViewToggles() {
     ['카이퍼 벨트', state.showKuiperBelt, state.toggleKuiperBelt, '#7fb4e6'],
   ]
 
+  const ground = [
+    ['고도·방위 격자', state.showHorizonGrid, state.toggleHorizonGrid],
+    ['낮 하늘 (대기)', state.showAtmosphere, state.toggleAtmosphere],
+  ]
+
   const outer = [
     ['탐사선 궤적', state.showSpacecraftPaths, state.toggleSpacecraftPaths],
     ['태양권 경계', state.showHeliosphere, state.toggleHeliosphere],
@@ -92,6 +97,25 @@ export default function ViewToggles() {
             <span className="toggle-label">{label}</span>
           </button>
         ))}
+        {state.cameraMode === 'ground' && (
+          <>
+            <span className="toggle-group-title">지표면 관측</span>
+            {ground.map(([label, on, toggle]) => (
+              <button
+                key={label}
+                type="button"
+                role="switch"
+                aria-checked={on}
+                className={`toggle ${on ? 'is-on' : ''}`}
+                onClick={toggle}
+                onPointerUp={blurOnPointerUp}
+              >
+                <span className="toggle-light" aria-hidden="true" />
+                <span className="toggle-label">{label}</span>
+              </button>
+            ))}
+          </>
+        )}
         <span className="toggle-group-title">외태양계</span>
         {outer.map(([label, on, toggle]) => (
           <button

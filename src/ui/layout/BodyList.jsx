@@ -1,6 +1,7 @@
 import { BODIES, BODY_IDS } from '../../data/bodies.js'
 import { useSimStore } from '../../store/useSimStore.js'
 import { blurOnPointerUp } from '../common/blurOnPointerUp.js'
+import { focusBody } from '../focusBody.js'
 
 // 왼쪽 천체 목록. 행성 아래에 위성을 들여 쓴다. 누르면 그 천체로 날아간다.
 
@@ -17,7 +18,7 @@ const childrenOf = (id) => BODY_IDS.filter((child) => BODIES[child].parent === i
 function Row({ id, depth = 0 }) {
   const selected = useSimStore((state) => state.selectedId === id)
   const hovered = useSimStore((state) => state.hoveredId === id)
-  const { goto, setHovered, setSidebarOpen } = useSimStore.getState()
+  const { setHovered, setSidebarOpen } = useSimStore.getState()
   const body = BODIES[id]
   const children = childrenOf(id)
 
@@ -28,7 +29,7 @@ function Row({ id, depth = 0 }) {
         className={`body-row ${selected ? 'is-selected' : ''} ${hovered ? 'is-hovered' : ''}`}
         style={{ paddingLeft: 10 + depth * 16 }}
         onClick={() => {
-          goto(id)
+          focusBody(id)
           // 좁은 화면에서는 목록이 정보 패널을 가리므로 고르면 닫는다
           if (window.matchMedia('(max-width: 900px)').matches) setSidebarOpen(false)
         }}
@@ -54,7 +55,9 @@ function Row({ id, depth = 0 }) {
 export default function BodyList() {
   const open = useSimStore((state) => state.sidebarOpen)
   const touring = useSimStore((state) => state.tour !== null)
-  if (!open || touring) return null
+  // 지표면 관측 중에는 같은 자리에 관측 안내판이 있다
+  const ground = useSimStore((state) => state.cameraMode === 'ground')
+  if (!open || touring || ground) return null
 
   return (
     <nav className="body-list" aria-label="천체 목록">

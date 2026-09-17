@@ -38,6 +38,10 @@ export default function AboutDialog() {
             경계는 보이저가 지난 거리와 IBEX의 성간풍 방향에 맞춘 개략도입니다.
           </li>
           <li>
+            지표면 관측의 해·달 출몰 시각 검증: 한국천문연구원 천문우주지식정보 "해/달 출몰시각"(서울, 2026년). 대기 굴절은
+            표준 대기(지평선에서 약 34′)로 계산합니다.
+          </li>
+          <li>
             정밀 위치·자전·달·갈릴레이 위성: {link('https://github.com/cosinekitty/astronomy', 'Astronomy Engine')}(MIT).
           </li>
           <li>자전축 모델: IAU WGCCRE 2015 보고서. 물리량: NASA Planetary Fact Sheet, JPL 위성 물리 상수.</li>

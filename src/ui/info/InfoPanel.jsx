@@ -4,6 +4,9 @@ import { BODIES } from '../../data/bodies.js'
 import { BODY_INFO, KIND_LABEL } from '../../data/bodyInfo.js'
 import { useSimStore } from '../../store/useSimStore.js'
 import { useClock } from '../time/useClock.js'
+import { SKY_OBJECT_IDS } from '../../sim/groundState.js'
+import { focusBody } from '../focusBody.js'
+import ObserverRows from './ObserverRows.jsx'
 import SpacecraftInfo from './SpacecraftInfo.jsx'
 import { bodyStats, keplerSteps } from './bodyStats.js'
 import {
@@ -40,6 +43,8 @@ const APSIS_LABEL = { sun: '근일점 / 원일점', earth: '근지점 / 원지�
 export default function InfoPanel() {
   const selectedId = useSimStore((state) => state.selectedId)
   const followId = useSimStore((state) => state.followId)
+  const ground = useSimStore((state) => state.cameraMode === 'ground')
+  const site = useSimStore((state) => state.observerSite)
   const { jdUT } = useClock() // 초당 약 10번 갱신
 
   if (!selectedId) return null
@@ -50,7 +55,8 @@ export default function InfoPanel() {
   const isSpacecraft = body.kind === 'spacecraft'
   const stats = isSpacecraft ? {} : bodyStats(selectedId, jdUT, jdTT)
   const steps = isSpacecraft ? null : keplerSteps(selectedId, jdTT)
-  const { goto, setFollowId, clearSelection } = useSimStore.getState()
+  const { setFollowId, clearSelection } = useSimStore.getState()
+  const inSky = ground && SKY_OBJECT_IDS.includes(selectedId)
   const following = followId === selectedId
   const parentName = stats.parentId ? BODIES[stats.parentId].name : null
 
@@ -69,17 +75,21 @@ export default function InfoPanel() {
       <p className="info-description">{info.description}</p>
 
       <div className="info-actions">
-        <button type="button" onClick={() => goto(selectedId)} title="단축키 G">
-          이 천체로 이동
+        <button type="button" onClick={() => focusBody(selectedId)} title="단축키 G">
+          {inSky ? '하늘에서 찾기' : '이 천체로 이동'}
         </button>
-        <button
-          type="button"
-          className={following ? 'is-active' : ''}
-          onClick={() => setFollowId(following ? null : selectedId)}
-        >
-          {following ? '따라가는 중' : '따라가기'}
-        </button>
+        {!ground && (
+          <button
+            type="button"
+            className={following ? 'is-active' : ''}
+            onClick={() => setFollowId(following ? null : selectedId)}
+          >
+            {following ? '따라가는 중' : '따라가기'}
+          </button>
+        )}
       </div>
+
+      {ground && !isSpacecraft && <ObserverRows id={selectedId} site={site} jdUT={jdUT} />}
 
       {isSpacecraft ? (
         <SpacecraftInfo id={selectedId} jdUT={jdUT} />

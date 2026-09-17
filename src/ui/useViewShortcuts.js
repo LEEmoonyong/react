@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useSimStore } from '../store/useSimStore.js'
+import { focusBody } from './focusBody.js'
 
 // 표시·선택·창 단축키. event.code로 판별해 한글 입력 상태에서도 동작한다.
 const isTyping = (el) =>
@@ -10,7 +11,7 @@ const ACTIONS = {
   KeyL: (s) => s.toggleLabels(),
   KeyK: (s) => s.toggleConstellations(),
   KeyB: (s) => s.toggleGrid(),
-  KeyG: (s) => s.selectedId && s.goto(s.selectedId),
+  KeyG: (s) => s.selectedId && focusBody(s.selectedId),
   KeyV: (s) => s.toggleCameraMode(),
   KeyH: (s) => (s.dialog === 'help' ? s.closeDialog() : s.openDialog('help')),
   Slash: (s) => s.setSearchOpen(true),

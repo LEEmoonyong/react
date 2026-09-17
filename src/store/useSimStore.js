@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { DEFAULT_SITE } from '../data/observerSites.js'
 
 const DISPLAY_KEYS = [
   'scaleMode',
@@ -14,6 +15,8 @@ const DISPLAY_KEYS = [
   'showKuiperBelt',
   'showSpacecraftPaths',
   'showHeliosphere',
+  'showHorizonGrid',
+  'showAtmosphere',
   'realisticLight',
 ]
 
@@ -37,7 +40,7 @@ export const useSimStore = create((set) => ({
   showHeliosphere: true,
   realisticLight: false,
 
-  /** 카메라 모드: orbit(대상 주위 회전) | fly(자유 비행) */
+  /** 카메라 모드: orbit(대상 주위 회전) | fly(자유 비행) | ground(지표면에서 하늘 보기) */
   cameraMode: 'orbit',
   /** 자유 비행 시점 방식: true면 수평 고정(롤 없음), false면 6DOF(Q/E 롤) */
   horizonLock: true,
@@ -64,9 +67,18 @@ export const useSimStore = create((set) => ({
   /** 교육용 오버레이 (예: 화성 역행 시선) */
   overlay: null,
 
+  /** 지표면 관측: 관측지 { id, name, latitude, longitude, height, timeZone } */
+  observerSite: DEFAULT_SITE,
+  showHorizonGrid: true,
+  /** 낮 하늘(대기) 표현. 끄면 낮에도 별이 보인다 */
+  showAtmosphere: true,
+  /** 지표면 관측 시점 이동 요청 { azimuth, altitude, seq } */
+  groundLookRequest: null,
+
   setScaleMode: (scaleMode) => set({ scaleMode }),
   setCameraMode: (cameraMode) => set({ cameraMode }),
-  toggleCameraMode: () => set((state) => ({ cameraMode: state.cameraMode === 'fly' ? 'orbit' : 'fly' })),
+  // V: 궤도 ⇄ 자유 비행. 지표면 관측 중에 누르면 궤도 모드로 돌아간다
+  toggleCameraMode: () => set((state) => ({ cameraMode: state.cameraMode === 'orbit' ? 'fly' : 'orbit' })),
   toggleHorizonLock: () => set((state) => ({ horizonLock: !state.horizonLock })),
   setSpeedLevel: (speedLevel) => set({ speedLevel }),
   // 휠·+/- 키: 한 단계에 ×1.25, 0.001~1000 범위
@@ -99,6 +111,12 @@ export const useSimStore = create((set) => ({
   setTourStep: (step) => set((state) => (state.tour ? { tour: { ...state.tour, step } } : {})),
   endTour: () => set({ tour: null, overlay: null }),
   setOverlay: (overlay) => set({ overlay }),
+  setObserverSite: (observerSite) =>
+    set(observerSite.timeZone ? { observerSite, timeZone: observerSite.timeZone } : { observerSite }),
+  toggleHorizonGrid: () => set((state) => ({ showHorizonGrid: !state.showHorizonGrid })),
+  toggleAtmosphere: () => set((state) => ({ showAtmosphere: !state.showAtmosphere })),
+  lookAtSky: (azimuth, altitude) =>
+    set((state) => ({ groundLookRequest: { azimuth, altitude, seq: (state.groundLookRequest?.seq ?? 0) + 1 } })),
   /** 표시 설정을 한꺼번에 바꾼다 (투어용). 알 수 없는 키는 무시한다 */
   applyDisplay: (display) =>
     set(Object.fromEntries(Object.entries(display).filter(([key]) => DISPLAY_KEYS.includes(key)))),
