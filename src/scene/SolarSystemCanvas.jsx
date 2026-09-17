@@ -17,6 +17,7 @@ import LabelProjector from './labels/LabelProjector.jsx'
 import SkyDome from './sky/SkyDome.jsx'
 import DistanceRings from './space/DistanceRings.jsx'
 import EclipticGrid from './space/EclipticGrid.jsx'
+import Galaxy from './space/Galaxy.jsx'
 import NearbyStars from './space/NearbyStars.jsx'
 import SmallBodyField from './space/SmallBodyField.jsx'
 
@@ -25,6 +26,7 @@ export default function SolarSystemCanvas() {
   // 지표면 관측 중에는 태양계 3D 장면 대신 관측지에서 본 하늘을 그린다
   const ground = useSimStore((state) => state.cameraMode === 'ground')
   const showNearbyStars = useSimStore((state) => state.showNearbyStars)
+  const showGalaxy = useSimStore((state) => state.showGalaxy && state.scaleMode === 'real')
   // 고해상도 화면에서 프레임이 떨어지면 픽셀 비율을 1로 낮추고, 여유가 생기면 되돌린다
   const maxDpr = typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, 2)
   const [dpr, setDpr] = useState(maxDpr)
@@ -36,8 +38,8 @@ export default function SolarSystemCanvas() {
     <Canvas
       flat
       // 실제 스케일에서 지구 반지름은 0.00004 AU라 가까이 다가가려면 near가 아주 작아야 한다.
-      // 로그 깊이 버퍼라 near·far 비율이 커도 깊이 정밀도가 유지된다.
-      camera={{ position: DEFAULT_VIEW.educational, fov: 50, near: 1e-6, far: 1e7 }}
+      // 로그 깊이 버퍼라 near·far 비율이 커도 깊이 정밀도가 유지된다. far는 은하 전체(수십억 AU)를 담는다.
+      camera={{ position: DEFAULT_VIEW.educational, fov: 50, near: 1e-6, far: 1e11 }}
       gl={{ antialias: true, logarithmicDepthBuffer: true }}
       dpr={dpr}
     >
@@ -63,6 +65,7 @@ export default function SolarSystemCanvas() {
             </>
           )}
           <SmallBodyField />
+          {showGalaxy && <Galaxy />}
           {showNearbyStars && <NearbyStars />}
           <SolarSystem />
           <LabelProjector />

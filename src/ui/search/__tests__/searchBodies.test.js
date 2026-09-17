@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BODY_IDS } from '../../../data/bodies.js'
-import { searchBodies, searchStars, toChosung } from '../searchBodies.js'
+import { searchBodies, searchGalaxy, searchStars, toChosung } from '../searchBodies.js'
 
 describe('toChosung', () => {
   it('한글은 초성으로, 나머지는 그대로', () => {
@@ -68,5 +68,15 @@ describe('searchStars', () => {
     expect(searchStars('고래', stars)).toEqual(['star:3'])
     expect(searchStars('글리제', stars)).toEqual([])
     expect(searchStars('', stars)).toEqual([])
+  })
+})
+
+describe('searchGalaxy', () => {
+  it('우리 은하·은하수·궁수자리 A*·초성·영어로 찾는다', () => {
+    for (const query of ['우리 은하', '은하수', '은하', '궁수자리 a*', 'ㅇㄹㅇㅎ', 'milky', 'sgr a']) {
+      expect(searchGalaxy(query)).toEqual(['milkyway'])
+    }
+    expect(searchGalaxy('지구')).toEqual([])
+    expect(searchGalaxy('')).toEqual([])
   })
 })

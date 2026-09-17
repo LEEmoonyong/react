@@ -12,7 +12,7 @@ export function axisValue(isPressed, positiveCodes, negativeCodes) {
  * 계수 1이면 "가장 가까운 표면까지의 거리를 약 1초에 가는" 속도라,
  * 다가갈수록 저절로 느려져 행성 표면에 부드럽게 접근하고 행성 사이에서는 빨라진다.
  */
-export function flightSpeed(surfaceDistance, speedLevel, boost, { min = 1e-9, max = 1e6 } = {}) {
+export function flightSpeed(surfaceDistance, speedLevel, boost, { min = 1e-9, max = 1e10 } = {}) {
   return Math.min(Math.max(surfaceDistance * speedLevel * boost, min), max)
 }
 

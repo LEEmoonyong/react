@@ -1,8 +1,10 @@
 import { BODIES } from '../data/bodies.js'
+import { GALAXY_KEY } from '../sim/galaxyScene.js'
 import { getNearbyStars } from '../sim/nearbyStars.js'
 
-/** 천체 id 또는 근처 항성 key('star:ID') → 화면 이름 */
+/** 천체 id, 근처 항성 key('star:ID'), 은하 key → 화면 이름 */
 export function bodyName(id) {
   if (!id) return null
+  if (id === GALAXY_KEY) return '우리 은하 중심'
   return BODIES[id]?.name ?? getNearbyStars().byKey.get(id)?.name ?? id
 }

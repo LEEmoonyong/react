@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { DEFAULT_SITE } from '../data/observerSites.js'
+import { GALAXY_KEY } from '../sim/galaxyScene.js'
 
 const DISPLAY_KEYS = [
   'scaleMode',
@@ -16,6 +17,8 @@ const DISPLAY_KEYS = [
   'showSpacecraftPaths',
   'showHeliosphere',
   'showNearbyStars',
+  'showGalaxy',
+  'showGalacticGrid',
   'showHorizonGrid',
   'showAtmosphere',
   'realisticLight',
@@ -41,6 +44,10 @@ export const useSimStore = create((set) => ({
   showHeliosphere: true,
   /** 근처 항성(100광년 이내)을 실제 3D 위치에 */
   showNearbyStars: true,
+  /** 우리 은하 3D 모형 (실제 스케일에서만 그린다) */
+  showGalaxy: true,
+  /** 천구에 은하 적도·은하 중심 방향 */
+  showGalacticGrid: false,
   realisticLight: false,
 
   /** 카메라 모드: orbit(대상 주위 회전) | fly(자유 비행) | ground(지표면에서 하늘 보기) */
@@ -101,6 +108,8 @@ export const useSimStore = create((set) => ({
   goto: (id, { select = true, view = null } = {}) =>
     set((state) => ({
       ...(select ? { selectedId: id } : {}),
+      // 은하 모형은 실제 스케일에만 있다
+      ...(id === GALAXY_KEY ? { scaleMode: 'real', showGalaxy: true } : {}),
       gotoRequest: { id, seq: (state.gotoRequest?.seq ?? 0) + 1, view },
     })),
 
@@ -136,5 +145,7 @@ export const useSimStore = create((set) => ({
   toggleSpacecraftPaths: () => set((state) => ({ showSpacecraftPaths: !state.showSpacecraftPaths })),
   toggleHeliosphere: () => set((state) => ({ showHeliosphere: !state.showHeliosphere })),
   toggleNearbyStars: () => set((state) => ({ showNearbyStars: !state.showNearbyStars })),
+  toggleGalaxy: () => set((state) => ({ showGalaxy: !state.showGalaxy })),
+  toggleGalacticGrid: () => set((state) => ({ showGalacticGrid: !state.showGalacticGrid })),
   toggleRealisticLight: () => set((state) => ({ realisticLight: !state.realisticLight })),
 }))

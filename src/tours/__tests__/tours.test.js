@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { moonPhase } from '../../astro/moonPhase.js'
 import { calendarToJd, jdToCalendar, utToTT } from '../../astro/time.js'
 import { BODIES } from '../../data/bodies.js'
+import { GALAXY_KEY, galacticDirectionScene } from '../../sim/galaxyScene.js'
 import { simClock } from '../../sim/simClock.js'
 import { useSimStore } from '../../store/useSimStore.js'
 import { RATE_STEPS } from '../../ui/time/speedScale.js'
@@ -46,8 +47,9 @@ describe('투어 데이터', () => {
   it('카메라·선택·오버레이가 가리키는 천체가 모두 있다', () => {
     for (const tour of TOURS) {
       for (const step of tour.steps) {
-        if (step.camera) expect(BODIES[step.camera.id] ?? STAR_IDS.has(step.camera.id)).toBeTruthy()
-        if (step.select) expect(BODIES[step.select] ?? STAR_IDS.has(step.select)).toBeTruthy()
+        const known = (id) => Boolean(BODIES[id]) || STAR_IDS.has(id) || id === GALAXY_KEY
+        if (step.camera) expect(known(step.camera.id)).toBe(true)
+        if (step.select) expect(known(step.select)).toBe(true)
         if (step.overlay) {
           expect(BODIES[step.overlay.from]).toBeDefined()
           expect(BODIES[step.overlay.to]).toBeDefined()
@@ -127,6 +129,25 @@ describe('투어 내용이 천문 사실과 맞는다', () => {
     const last = stepsOf('alpha-centauri').at(-1)
     // 목록을 불러오기 전에는 대체 시점을 쓴다
     expect(last.camera.view()).toMatchObject({ from: 'north' })
+  })
+
+  it('우리 은하 투어: 실제 스케일로 은하를 위·옆에서 보고, 마지막에 태양 너머 은하 중심(궁수자리) 쪽을 본다', () => {
+    const steps = stepsOf('milky-way')
+    apply(steps[0])
+    expect(useSimStore.getState().scaleMode).toBe('real')
+    const top = steps.find((step) => step.title === '위에서 본 우리 은하')
+    apply(top)
+    expect(useSimStore.getState().gotoRequest.id).toBe(GALAXY_KEY)
+    const north = galacticDirectionScene(0, 90)
+    const [x, y, z] = top.camera.view.direction
+    expect(x * north.x + y * north.y + z * north.z).toBeCloseTo(1, 6)
+    const last = steps.at(-1)
+    apply(last)
+    expect(useSimStore.getState().showGalacticGrid).toBe(true)
+    // 카메라는 태양에서 은하 반중심 쪽에 있으므로, 태양을 보면 그 너머가 은하 중심이다
+    const center = galacticDirectionScene(0, 0)
+    const [cx, cy, cz] = last.camera.view.direction
+    expect(cx * center.x + cy * center.y + cz * center.z).toBeLessThan(-0.99)
   })
 
   it('달 투어는 정보 패널에 달을 연다', () => {

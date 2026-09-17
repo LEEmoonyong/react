@@ -47,6 +47,8 @@ const RESTORE_KEYS = [
   'showSpacecraftPaths',
   'showHeliosphere',
   'showNearbyStars',
+  'showGalaxy',
+  'showGalacticGrid',
 ]
 
 export function snapshotDisplay(state) {

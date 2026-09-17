@@ -6,6 +6,7 @@ import { isPressed } from '../input/keyboard.js'
 import { pickAtScreenPoint, projectedRadiusPx } from '../scene/labels/labelLayout.js'
 import { useSimStore } from '../store/useSimStore.js'
 import { flightState, publishFlight, publishFlightThrottled } from './flightState.js'
+import { GALAXY_KEY, galaxyScenePosition } from '../sim/galaxyScene.js'
 import { starSpheres } from '../sim/nearbyStars.js'
 import { sceneSpheres } from './sceneSpheres.js'
 
@@ -33,6 +34,9 @@ const desired = new Vector3()
 const projected = new Vector3()
 
 const pressed = (code) => isPressed(code)
+
+// 은하 중심으로 날아갈 때도 다가갈수록 느려지도록 팽대부(반지름 1 kpc ≈ 2억 AU)를 속도 계산에 넣는다
+const GALAXY_CORE_AU = 206_264_806
 
 export default function FreeFlyControls() {
   const get = useThree((state) => state.get)
@@ -198,7 +202,11 @@ export default function FreeFlyControls() {
     const stars = state.showNearbyStars ? starSpheres(state.scaleMode) : []
     const nearestBody = nearestSurface(camera.position, spheres)
     const nearestStar = stars.length ? nearestSurface(camera.position, stars) : null
-    const nearest = nearestStar && nearestStar.surfaceDistance < nearestBody.surfaceDistance ? nearestStar : nearestBody
+    let nearest = nearestStar && nearestStar.surfaceDistance < nearestBody.surfaceDistance ? nearestStar : nearestBody
+    if (state.showGalaxy && state.scaleMode === 'real') {
+      const core = nearestSurface(camera.position, [{ id: GALAXY_KEY, center: galaxyScenePosition('real'), radius: GALAXY_CORE_AU }])
+      if (core.surfaceDistance > 0 && core.surfaceDistance < nearest.surfaceDistance) nearest = core
+    }
     const speed = flightSpeed(nearest.surfaceDistance, state.speedLevel, isPressed('KeyX') ? BOOST : 1)
     desired.copy(move).applyQuaternion(camera.quaternion).multiplyScalar(speed)
     velocity.current.lerp(desired, smoothingFactor(ACCELERATION, dt))

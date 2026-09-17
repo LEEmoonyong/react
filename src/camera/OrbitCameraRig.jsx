@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { Vector3 } from 'three'
 import { BODIES } from '../data/bodies.js'
 import { isStarKey, starSceneRadius, starScenePosition } from '../sim/nearbyStars.js'
+import { galacticDirectionScene, galaxySceneRadius, galaxyScenePosition, isGalaxyKey } from '../sim/galaxyScene.js'
 import { isPressed } from '../input/keyboard.js'
 import { bodyPositions } from '../sim/bodyPositions.js'
 import { DEFAULT_VIEW, sceneRadius } from '../sim/scale.js'
@@ -22,7 +23,15 @@ const BOOST = 3
 const ORIGIN = new Vector3()
 // 천체 또는 근처 항성('star:ID')의 씬 위치
 const bodyPosition = (id, out) => {
-  const p = id === 'sun' ? ORIGIN : isStarKey(id) ? starScenePosition(id, useSimStore.getState().scaleMode) : bodyPositions.get(id)
+  const { scaleMode } = useSimStore.getState()
+  const p =
+    id === 'sun'
+      ? ORIGIN
+      : isStarKey(id)
+        ? starScenePosition(id, scaleMode)
+        : isGalaxyKey(id)
+          ? galaxyScenePosition(scaleMode)
+          : bodyPositions.get(id)
   return p ? out.set(p.x, p.y, p.z) : out.set(0, 0, 0)
 }
 
@@ -98,7 +107,13 @@ export default function OrbitCameraRig() {
   const cameraMode = useSimStore((state) => state.cameraMode)
   const gotoRequest = useSimStore((state) => state.gotoRequest)
 
-  const startFlight = (id, view = null) => {
+  const startFlight = (id, requestedView = null) => {
+    // 은하는 시점을 정하지 않으면 나선팔이 보이도록 은하 북극 쪽에서 비스듬히 내려다본다
+    let view = requestedView
+    if (isGalaxyKey(id) && !view) {
+      const d = galacticDirectionScene(180, 55)
+      view = { direction: [d.x, d.y, d.z] }
+    }
     const c = controls.current
     if (!c) return
     const { scaleMode: mode } = useSimStore.getState()
@@ -111,6 +126,8 @@ export default function OrbitCameraRig() {
       // 고리가 있으면 고리 전체가, 탐사선은 크게 그린 모형이 화면에 들어오도록 한다
       const radius = sceneRadius(body.viewRadiusKm ?? body.radiusKm, mode)
       extent = body.rings ? (radius * body.rings.outerKm) / body.radiusKm : radius
+    } else if (isGalaxyKey(id)) {
+      extent = galaxySceneRadius(mode) * 0.5 // 도착 거리(4배)에서 은하 원반이 화면을 거의 채운다
     } else {
       extent = starSceneRadius(id, mode) * STAR_VIEW_FACTOR
     }
@@ -121,6 +138,7 @@ export default function OrbitCameraRig() {
     flight.current = {
       id,
       view,
+      scaleMode: mode,
       elapsed: 0,
       duration: gotoDuration(startPosition.distanceTo(destination), endDistance),
       startTarget,
@@ -173,6 +191,8 @@ export default function OrbitCameraRig() {
   useEffect(() => {
     if (useSimStore.getState().cameraMode === 'fly') return
     const { followId, selectedId } = useSimStore.getState()
+    // 같은 렌더에서 새 스케일로 비행을 이미 시작했다면(투어가 스케일과 카메라를 함께 바꾼 경우) 그대로 둔다
+    if (flight.current?.scaleMode === scaleMode) return
     const id = followId ?? (flight.current ? flight.current.id : null)
     if (id) {
       // 투어처럼 보는 각도를 정한 비행이었다면 같은 각도로 다시 날아간다.

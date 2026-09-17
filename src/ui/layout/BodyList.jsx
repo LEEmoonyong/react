@@ -3,6 +3,7 @@ import { LIGHT_YEAR_AU } from '../../astro/stars.js'
 import { useNearbyStars } from '../../sim/nearbyStars.js'
 import { useSimStore } from '../../store/useSimStore.js'
 import { blurOnPointerUp } from '../common/blurOnPointerUp.js'
+import { GALAXY_KEY } from '../../sim/galaxyScene.js'
 import { focusBody } from '../focusBody.js'
 
 // 왼쪽 천체 목록. 행성 아래에 위성을 들여 쓴다. 누르면 그 천체로 날아간다.
@@ -87,6 +88,34 @@ function StarRows() {
   )
 }
 
+/** 우리 은하 (고르면 실제 스케일로 바꿔 은하 전체를 본다) */
+function GalaxyRow() {
+  const selected = useSimStore((state) => state.selectedId === GALAXY_KEY)
+  return (
+    <section>
+      <h3>우리 은하</h3>
+      <ul>
+        <li>
+          <button
+            type="button"
+            className={`body-row ${selected ? 'is-selected' : ''}`}
+            onClick={() => {
+              focusBody(GALAXY_KEY)
+              if (window.matchMedia('(max-width: 900px)').matches) useSimStore.getState().setSidebarOpen(false)
+            }}
+            onPointerUp={blurOnPointerUp}
+            title="우리 은하 전체 보기 (실제 크기)"
+          >
+            <span className="body-dot" style={{ background: '#c9b8ff' }} />
+            우리 은하
+            <small className="body-row-note">10만 광년</small>
+          </button>
+        </li>
+      </ul>
+    </section>
+  )
+}
+
 export default function BodyList() {
   const open = useSimStore((state) => state.sidebarOpen)
   const touring = useSimStore((state) => state.tour !== null)
@@ -107,6 +136,7 @@ export default function BodyList() {
         </section>
       ))}
       <StarRows />
+      <GalaxyRow />
     </nav>
   )
 }

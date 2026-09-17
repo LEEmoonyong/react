@@ -2,6 +2,7 @@ import { SearchMoonPhase, Seasons } from 'astronomy-engine'
 import { JD_J2000 } from '../astro/constants.js'
 import { eclipticToScene } from '../astro/frames.js'
 import { calendarToJd, jdFromDate, jdToCalendar } from '../astro/time.js'
+import { GALAXY_KEY, galacticDirectionScene } from '../sim/galaxyScene.js'
 import { getNearbyStars } from '../sim/nearbyStars.js'
 
 // 가이드 투어. 단계마다 시간·표시·카메라를 정해 두고, 설명을 읽으며 "다음"으로 넘어간다.
@@ -283,6 +284,71 @@ TOURS.push({
         },
       },
       select: 'sun',
+    },
+  ],
+})
+
+// 은하 좌표 방향(대상에서 카메라 쪽)
+const galactic = (l, b) => {
+  const p = galacticDirectionScene(l, b)
+  return [p.x, p.y, p.z]
+}
+
+TOURS.push({
+  id: 'milky-way',
+  title: '우리 은하 속 태양의 자리',
+  summary: '이웃 별들에서 10만 광년 은하 전체까지 멀어져 보기',
+  steps: [
+    {
+      title: '태양 주변 100광년',
+      text: '태양에서 100광년 안의 별 약 4천 개를 실제 위치에 그렸습니다. 이만큼 멀어져도 우리 은하의 아주 작은 조각일 뿐이에요.\n\n지금부터 천 배 넘게 더 멀어져 은하 전체를 보겠습니다.',
+      time: { at: (now) => now },
+      display: {
+        ...BASE_DISPLAY,
+        scaleMode: 'real',
+        showNearbyStars: true,
+        showGalaxy: true,
+        showGalacticGrid: false,
+        showHeliosphere: false,
+        showSpacecraftPaths: false,
+        showAsteroidBelt: false,
+        showKuiperBelt: false,
+        showGrid: false,
+        showAxes: false,
+      },
+      camera: { id: 'sun', view: { direction: galactic(150, 40), distance: 160 * LIGHT_YEAR } },
+      select: null,
+      overlay: null,
+    },
+    {
+      title: '오리온 팔 속의 태양',
+      text: '9천 광년 위에서 내려다본 태양 근처입니다. 태양은 별이 모인 긴 띠, 오리온 팔(국부 팔) 안에 있습니다.\n\n더 멀어지면 밤하늘의 별과 은하수 대신 은하 모형이 나타납니다. 점 하나하나는 별 수백만 개가 모인 구름이에요.',
+      camera: { id: 'sun', view: { direction: galactic(160, 70), distance: 9_000 * LIGHT_YEAR } },
+    },
+    {
+      title: '위에서 본 우리 은하',
+      text: '은하 북극 쪽 13만 광년 위에서 본 우리 은하입니다. 가운데 막대에서 나선팔이 감겨 나가고, 노란 동그라미가 태양입니다.\n\n태양은 은하 중심에서 약 2만 6,600광년 떨어져 있고, 초속 236 km로 2억 1,200만 년에 한 바퀴 돕니다.',
+      camera: { id: GALAXY_KEY, view: { direction: galactic(0, 90), distance: 135_000 * LIGHT_YEAR } },
+      select: GALAXY_KEY,
+    },
+    {
+      title: '옆에서 본 우리 은하',
+      text: '옆에서 보면 원반은 두께가 1천 광년쯤으로 아주 납작하고, 가운데만 볼록합니다. 가운데를 가르는 어두운 띠는 먼지예요.\n\n우리는 이 원반 안에 있어서, 밤하늘에서는 원반이 하늘을 한 바퀴 두르는 은하수 띠로 보입니다.',
+      // 은경 96°는 황도 북극(화면 위쪽)을 은하면에 내린 방향이라, 이쪽에서 보면 원반이 화면에 수평으로 누워 보인다
+      camera: { id: GALAXY_KEY, view: { direction: galactic(96.4, 4), distance: 110_000 * LIGHT_YEAR } },
+    },
+    {
+      title: '은하 중심, 궁수자리 A*',
+      text: '은하 중심에는 태양 질량의 약 430만 배인 블랙홀 궁수자리 A*가 있습니다. 가까운 별들이 이 보이지 않는 천체를 십수 년 주기로 돕니다.\n\n노랗게 빛나는 막대는 나이 든 별이 많은 곳이고, 푸른 나선팔에서는 새 별이 태어납니다.',
+      camera: { id: GALAXY_KEY, view: { direction: galactic(180, 40), distance: 16_000 * LIGHT_YEAR } },
+    },
+    {
+      title: '지구에서 본 은하 중심',
+      text: '태양계로 돌아와 태양 너머 은하 중심 쪽을 보았습니다. 보라색 선이 은하 적도, 노란 원이 은하 중심 방향이에요.\n\n은하 중심은 궁수자리에 있어서, 여름밤 남쪽 하늘의 궁수자리 쪽 은하수가 가장 두껍고 밝습니다.',
+      display: { showGalacticGrid: true, showConstellations: true, showOrbits: false, showLabels: false },
+      // 태양 뒤(은하 반중심 쪽)에서 태양 너머 은하 중심 방향을 본다
+      camera: { id: 'sun', view: { direction: galactic(180, -3), distance: 40 } },
+      select: GALAXY_KEY,
     },
   ],
 })

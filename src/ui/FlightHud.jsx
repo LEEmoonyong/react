@@ -23,7 +23,7 @@ export default function FlightHud() {
   if (isReal) {
     const kmPerSecond = flight.speed * AU_KM
     const lightRatio = kmPerSecond / C_KM_S
-    speedText = lightRatio < 1e-6 ? `${formatKoreanNumber(kmPerSecond)} km/s` : `${formatKoreanNumber(kmPerSecond)} km/s · 빛의 ${lightRatio < 0.01 ? lightRatio.toExponential(1) : lightRatio.toFixed(2)}배`
+    speedText = lightRatio < 1e-6 ? `${formatKoreanNumber(kmPerSecond)} km/s` : `${formatKoreanNumber(kmPerSecond)} km/s · 빛의 ${lightRatio < 0.01 ? lightRatio.toExponential(1) : lightRatio < 100 ? lightRatio.toFixed(2) : formatKoreanNumber(lightRatio)}배`
     if (lightRatio > 1) lightNote = '빛보다 빠른 속도 — 현실에서는 불가능합니다'
   }
 

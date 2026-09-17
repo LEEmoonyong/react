@@ -20,6 +20,8 @@ describe('정보 패널 숫자 표시', () => {
     expect(formatKoreanNumber(4_500_000_000)).toBe('45억')
     expect(formatKoreanNumber(199_996_000)).toBe('2억')
     expect(formatKoreanNumber(99_999_999)).toBe('99,999,999')
+    expect(formatKoreanNumber(8_091_257_998_540_000)).toBe('8,091조 2,580억')
+    expect(formatKoreanNumber(3e12)).toBe('3조')
   })
 
   it('AU 거리를 km와 함께 보여 준다', () => {

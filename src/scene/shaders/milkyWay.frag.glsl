@@ -6,6 +6,7 @@ uniform vec3 uGalNorth;
 uniform vec3 uGalCenter;
 uniform vec3 uGalEast;
 uniform float uIntensity;
+uniform float uFade;
 
 varying vec3 vDirection;
 
@@ -38,7 +39,7 @@ void main() {
   float bulge = exp(-(l * l) / 0.3 - (b * b) / 0.05);
   float dustLane = 1.0 - 0.5 * exp(-(b * b) / 0.0015) * smoothstep(0.35, 0.75, valueNoise(d * 12.0));
 
-  float intensity = (band * (0.55 + 0.45 * n) + 0.6 * bulge) * dustLane * uIntensity;
+  float intensity = (band * (0.55 + 0.45 * n) + 0.6 * bulge) * dustLane * uIntensity * uFade;
   gl_FragColor = vec4(vec3(0.62, 0.68, 0.84) * intensity, 1.0);
   #include <logdepthbuf_fragment>
 }

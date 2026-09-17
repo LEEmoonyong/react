@@ -9,6 +9,13 @@ export function formatKoreanNumber(value) {
   const n = Math.round(Math.abs(value))
   const sign = value < 0 ? '-' : ''
   if (n < 100_000_000) return sign + group(n)
+  if (n >= 1e12) {
+    // 조 단위: 억까지만 보인다 (은하 규모 비행 속도 등)
+    const totalEok = Math.round(n / 1e8)
+    const jo = Math.floor(totalEok / 10_000)
+    const eok = totalEok % 10_000
+    return eok === 0 ? `${sign}${group(jo)}조` : `${sign}${group(jo)}조 ${group(eok)}억`
+  }
   const totalMan = Math.round(n / 10_000) // 먼저 만 단위로 반올림해야 "1억 10,000만" 같은 표기가 안 나온다
   const eok = Math.floor(totalMan / 10_000)
   const man = totalMan % 10_000

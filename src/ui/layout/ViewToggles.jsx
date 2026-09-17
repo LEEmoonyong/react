@@ -13,6 +13,7 @@ export default function ViewToggles() {
     ['별자리', state.showConstellations, state.toggleConstellations, 'K'],
     ['그리드', state.showGrid, state.toggleGrid, 'B'],
     ['천구 기준선', state.showCelestialLines, state.toggleCelestialLines, null],
+    ['은하 좌표', state.showGalacticGrid, state.toggleGalacticGrid, null],
     ['자전축', state.showAxes, state.toggleAxes, null],
     ['빛 감쇠', state.realisticLight, state.toggleRealisticLight, null],
   ]
@@ -33,6 +34,7 @@ export default function ViewToggles() {
     ['탐사선 궤적', state.showSpacecraftPaths, state.toggleSpacecraftPaths],
     ['태양권 경계', state.showHeliosphere, state.toggleHeliosphere],
     ['근처 항성 (3D)', state.showNearbyStars, state.toggleNearbyStars],
+    [state.scaleMode === 'real' ? '우리 은하 (3D)' : '우리 은하 (실제 크기에서)', state.showGalaxy, state.toggleGalaxy],
   ]
 
   return (

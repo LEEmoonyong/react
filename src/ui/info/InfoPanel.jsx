@@ -10,6 +10,8 @@ import ObserverRows from './ObserverRows.jsx'
 import { isStarKey } from '../../sim/nearbyStars.js'
 import SpacecraftInfo from './SpacecraftInfo.jsx'
 import StarInfoPanel from './StarInfoPanel.jsx'
+import GalaxyInfoPanel from './GalaxyInfoPanel.jsx'
+import { isGalaxyKey } from '../../sim/galaxyScene.js'
 import { bodyStats, keplerSteps } from './bodyStats.js'
 import {
   formatArcseconds,
@@ -51,6 +53,7 @@ export default function InfoPanel() {
 
   if (!selectedId) return null
   if (isStarKey(selectedId)) return <StarInfoPanel starKey={selectedId} />
+  if (isGalaxyKey(selectedId)) return <GalaxyInfoPanel />
 
   const body = BODIES[selectedId]
   const info = BODY_INFO[selectedId]

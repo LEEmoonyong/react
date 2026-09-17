@@ -31,6 +31,11 @@ export default function AboutDialog() {
             남긴 파생 데이터(nearby-stars.json)도 같은 라이선스를 따릅니다.
           </li>
           <li>
+            우리 은하 모형: 태양–은하 중심 거리 8.15 kpc·원운동 속도 236 km/s·나선팔 로그 나선 꼴(Reid 외 2019), 태양의
+            은하면 위 높이(Bennett &amp; Bovy 2019), 막대 기울기(Wegg 외 2015), 궁수자리 A* 질량(GRAVITY 2022), 나선팔 접선
+            방향 검증값(Vallée 2016). 은하 좌표 변환 행렬은 Hipparcos 목록 1권의 J2000 값.
+          </li>
+          <li>
             행성 궤도 요소: JPL {link('https://ssd.jpl.nasa.gov/planets/approx_pos.html', 'Approximate Positions of the Planets')}{' '}
             (Standish). 왜소행성 궤도 요소·검증 기준값: {link('https://ssd.jpl.nasa.gov/horizons/', 'JPL Horizons')}.
           </li>
@@ -73,6 +78,12 @@ export default function AboutDialog() {
             <strong>교육용 스케일</strong>은 전체를 한 화면에 담으려고 거리를 제곱근으로 줄이고 천체를 크게 키웠습니다.
             방향과 순서는 맞지만 크기와 거리의 비율은 실제와 다릅니다. <strong>실제 스케일</strong>은 1 AU를 1로 둔 실제
             비율입니다.
+          </li>
+          <li>
+            <strong>우리 은하</strong>는 실제 스케일에서만 보이는 개략도입니다. 태양에서 1,500광년 넘게 멀어지면 천구의
+            은하수·별이 흐려지고 3D 모형이 나타납니다. 네 나선팔은 기울기 12.5°의 로그 나선으로, 태양에서 본 팔의 접선
+            방향이 관측과 6° 안에서 맞지만, 은하 반대편은 관측이 어려워 대칭을 가정했습니다. 점 하나는 별 수백만 개가 모인
+            구름이며 실제 별 위치가 아닙니다.
           </li>
           <li>
             근처 항성은 연주 시차로 구한 거리에 놓고, 카메라에서의 거리로 겉보기 등급을 다시 계산합니다. 교육용 스케일에서는

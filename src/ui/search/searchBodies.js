@@ -84,6 +84,19 @@ export function searchBodies(query, ids = BODY_IDS) {
  * 근처 항성 검색: 한국어 이름·초성·영어 고유 이름으로 찾는다 (이름이 따로 있는 별만).
  * @returns {string[]} 별 key, 가까운 별부터
  */
+const GALAXY_NAMES = ['우리 은하', '은하수', '은하 중심', '궁수자리 A*', 'Milky Way', 'Sgr A*', 'Galaxy']
+
+/** 우리 은하 검색: 이름이 맞으면 ['milkyway'] */
+export function searchGalaxy(query) {
+  const q = normalize(query)
+  if (!q) return []
+  const hit = GALAXY_NAMES.some((name) => {
+    const n = normalize(name)
+    return n.startsWith(q) || n.includes(q) || (isChosungOnly(q) && toChosung(n).startsWith(q))
+  })
+  return hit ? ['milkyway'] : []
+}
+
 export function searchStars(query, stars) {
   const q = normalize(query)
   if (!q || !stars) return []

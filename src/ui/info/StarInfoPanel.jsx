@@ -1,3 +1,4 @@
+import { galacticLonLat } from '../../astro/galaxy.js'
 import { LIGHT_YEAR_AU, SUN_ABSOLUTE_MAGNITUDE, apparentMagnitude, raDecOf, spectralClassName } from '../../astro/stars.js'
 import constellationData from '../../data/sky/constellations.json'
 import { useNearbyStars } from '../../sim/nearbyStars.js'
@@ -38,6 +39,7 @@ export default function StarInfoPanel({ starKey }) {
   const following = followId === starKey
   const sunFromStar = raDecOf({ x: -star.position.x, y: -star.position.y, z: -star.position.z })
   const sunMagnitude = apparentMagnitude(SUN_ABSOLUTE_MAGNITUDE, star.distanceAU)
+  const galactic = galacticLonLat(star.position)
   const english = [star.proper, star.bayerFlamsteed?.replace(/\s+/g, ' '), star.gliese, star.hip && `HIP ${star.hip}`].filter(Boolean)
 
   return (
@@ -73,6 +75,7 @@ export default function StarInfoPanel({ starKey }) {
           <Row label="밝기 (태양 = 1)">{star.lum ? (star.lum < 0.01 ? star.lum.toExponential(1) : star.lum.toPrecision(3)) : null}</Row>
           <Row label="지구에서 본 등급">{magnitudeText(star.mag)}</Row>
           <Row label="절대 등급">{`${magnitudeText(star.absmag)} (태양 ${SUN_ABSOLUTE_MAGNITUDE}등급)`}</Row>
+          <Row label="은하 좌표">{`은경 ${galactic.l.toFixed(1)}° · 은위 ${galactic.b.toFixed(1)}°`}</Row>
           <Row label="다른 이름">{english.join(' · ') || null}</Row>
         </dl>
       </section>
