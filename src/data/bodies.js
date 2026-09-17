@@ -5,6 +5,8 @@
 const PLANET_ORBIT_COLOR = '#6d86a6'
 const DWARF_ORBIT_COLOR = '#c98544'
 const MOON_ORBIT_COLOR = '#8f9aa8'
+const ASTEROID_ORBIT_COLOR = '#a39377'
+const COMET_ORBIT_COLOR = '#5fc1c9'
 
 export const BODIES = {
   sun: { name: '태양', kind: 'star', radiusKm: 695_700, color: '#ffd27a', texture: 'sun.webp' },
@@ -87,6 +89,21 @@ export const BODIES = {
   eris: { name: '에리스', kind: 'dwarf', radiusKm: 1163, color: '#d7d7d2', orbitColor: DWARF_ORBIT_COLOR },
   haumea: { name: '하우메아', kind: 'dwarf', radiusKm: 798, color: '#cfc8bd', orbitColor: DWARF_ORBIT_COLOR },
   makemake: { name: '마케마케', kind: 'dwarf', radiusKm: 715, color: '#c4a58e', orbitColor: DWARF_ORBIT_COLOR },
+  // 소행성·혜성·성간 천체: Horizons 다중 시점 궤도 요소 (scripts/fetch-small-body-elements.mjs)
+  vesta: { name: '베스타', kind: 'asteroid', radiusKm: 262.7, color: '#b3a894', orbitColor: ASTEROID_ORBIT_COLOR },
+  pallas: { name: '팔라스', kind: 'asteroid', radiusKm: 256, color: '#9c9a92', orbitColor: ASTEROID_ORBIT_COLOR },
+  eros: { name: '에로스', kind: 'asteroid', radiusKm: 8.4, color: '#b59a78', orbitColor: ASTEROID_ORBIT_COLOR },
+  bennu: { name: '베누', kind: 'asteroid', radiusKm: 0.245, color: '#6d6a66', orbitColor: ASTEROID_ORBIT_COLOR },
+  halley: { name: '핼리 혜성', kind: 'comet', radiusKm: 5.5, color: '#8a8378', orbitColor: COMET_ORBIT_COLOR, tail: true },
+  churyumov: {
+    name: '추류모프-게라시멘코 혜성',
+    kind: 'comet',
+    radiusKm: 1.65,
+    color: '#6f6b66',
+    orbitColor: COMET_ORBIT_COLOR,
+    tail: true,
+  },
+  oumuamua: { name: 'ʻ오우무아무아', kind: 'interstellar', radiusKm: 0.1, color: '#b0775a', orbitColor: '#e0a060' },
   // 위성: parent는 모행성. 갈릴레이 위성은 받아 둔 전구 텍스처가 없어 단색으로 둔다
   moon: {
     name: '달',

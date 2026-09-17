@@ -21,6 +21,13 @@ export function formatDistanceAU(au) {
   return `${au.toFixed(digits)} AU (${formatKoreanNumber(au * AU_KM)} km)`
 }
 
+/** 반지름(km) → "6,371 km", "8.4 km", "245 m" (작은 소천체도 0으로 보이지 않게) */
+export function formatRadiusKm(km) {
+  if (km < 1) return `${Math.round(km * 1000)} m`
+  if (km < 100) return `${Number(km.toFixed(1))} km`
+  return `${formatKoreanNumber(km)} km`
+}
+
 /** 초 → "8분 19초", "4시간 10분", "2일 3시간" */
 export function formatDurationSeconds(seconds) {
   const s = Math.round(seconds)

@@ -17,6 +17,13 @@ export default function ViewToggles() {
     ['빛 감쇠', state.realisticLight, state.toggleRealisticLight, null],
   ]
 
+  // 색은 SmallBodyField의 점 색과 같다 (범례 역할)
+  const smallBodies = [
+    ['소행성대·트로이군', state.showAsteroidBelt, state.toggleAsteroidBelt, '#a8998a'],
+    ['근지구 소행성', state.showNearEarth, state.toggleNearEarth, '#ff8a65'],
+    ['카이퍼 벨트', state.showKuiperBelt, state.toggleKuiperBelt, '#7fb4e6'],
+  ]
+
   return (
     <div className={`view-toggles ${open ? 'is-open' : ''}`}>
       <button
@@ -63,6 +70,21 @@ export default function ViewToggles() {
             <span className="toggle-light" aria-hidden="true" />
             <span className="toggle-label">{label}</span>
             {key && <kbd>{key}</kbd>}
+          </button>
+        ))}
+        <span className="toggle-group-title">소천체</span>
+        {smallBodies.map(([label, on, toggle, color]) => (
+          <button
+            key={label}
+            type="button"
+            role="switch"
+            aria-checked={on}
+            className={`toggle ${on ? 'is-on' : ''}`}
+            onClick={toggle}
+            onPointerUp={blurOnPointerUp}
+          >
+            <span className="toggle-light" style={on ? { background: color, boxShadow: `0 0 6px ${color}` } : undefined} />
+            <span className="toggle-label">{label}</span>
           </button>
         ))}
         {state.cameraMode === 'fly' && (

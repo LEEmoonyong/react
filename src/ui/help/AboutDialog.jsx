@@ -29,6 +29,11 @@ export default function AboutDialog() {
             (Standish). 왜소행성 궤도 요소·검증 기준값: {link('https://ssd.jpl.nasa.gov/horizons/', 'JPL Horizons')}.
           </li>
           <li>
+            소행성대·근지구 소행성·목성 트로이군·켄타우루스·카이퍼 벨트 목록(약 3.8만 개):{' '}
+            {link('https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html', 'JPL Small-Body Database')}. 대표 소천체와 혜성의
+            궤도 요소는 JPL Horizons.
+          </li>
+          <li>
             정밀 위치·자전·달·갈릴레이 위성: {link('https://github.com/cosinekitty/astronomy', 'Astronomy Engine')}(MIT).
           </li>
           <li>자전축 모델: IAU WGCCRE 2015 보고서. 물리량: NASA Planetary Fact Sheet, JPL 위성 물리 상수.</li>
@@ -44,6 +49,11 @@ export default function AboutDialog() {
           </li>
           <li>
             세레스·에리스·하우메아·마케마케는 1700–2300년의 JPL Horizons 궤도 요소를 가까운 시점부터 계산합니다.
+          </li>
+          <li>
+            점으로 보이는 소천체는 궤도 요소 한 벌(2026년 기준)로만 계산해 분포를 보여 주는 용도입니다. 수십 년 전후로 가면
+            목성 인력의 영향으로 수 도까지 어긋날 수 있습니다. 목록에 이름이 있는 소행성·혜성은 JPL Horizons의 여러 시점
+            궤도 요소로 정밀하게 계산합니다.
           </li>
           <li>
             <strong>교육용 스케일</strong>은 전체를 한 화면에 담으려고 거리를 제곱근으로 줄이고 천체를 크게 키웠습니다.

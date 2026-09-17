@@ -5,6 +5,7 @@ import {
   formatDurationSeconds,
   formatKoreanNumber,
   formatPeriodDays,
+  formatRadiusKm,
   formatRotationHours,
   formatScientific,
 } from '../format.js'
@@ -49,5 +50,14 @@ describe('정보 패널 숫자 표시', () => {
     expect(formatArcseconds(12.4)).toBe('12″')
     expect(formatArcseconds(204)).toBe('3.4′')
     expect(formatArcseconds(4500)).toBe('1.25°')
+  })
+})
+
+describe('formatRadiusKm', () => {
+  it('크기에 맞는 단위로 쓴다', () => {
+    expect(formatRadiusKm(6371)).toBe('6,371 km')
+    expect(formatRadiusKm(8.4)).toBe('8.4 km')
+    expect(formatRadiusKm(5.5)).toBe('5.5 km')
+    expect(formatRadiusKm(0.245)).toBe('245 m')
   })
 })

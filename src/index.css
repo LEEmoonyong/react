@@ -420,6 +420,17 @@ body,
   font-size: 11px;
 }
 
+.body-label.kind-asteroid .body-label-name {
+  color: #c2b196;
+  font-size: 11px;
+}
+
+.body-label.kind-comet .body-label-name,
+.body-label.kind-interstellar .body-label-name {
+  color: #7fd6dc;
+  font-size: 11px;
+}
+
 .body-label.kind-moon .body-label-name {
   color: #aeb8c4;
   font-size: 11px;

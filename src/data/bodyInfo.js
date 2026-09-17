@@ -10,6 +10,9 @@ export const KIND_LABEL = {
   planet: '행성',
   dwarf: '왜소행성',
   moon: '위성',
+  asteroid: '소행성',
+  comet: '혜성',
+  interstellar: '성간 천체',
 }
 
 export const BODY_INFO = {
@@ -151,6 +154,75 @@ export const BODY_INFO = {
     meanTempC: -239,
     moons: '1개',
     description: '카이퍼 벨트에서 명왕성 다음으로 밝게 보이는 왜소행성입니다. 표면이 메테인 얼음으로 덮여 있습니다.',
+  },
+  vesta: {
+    massKg: 2.59e20,
+    densityKgM3: 3456,
+    gravityMS2: 0.25,
+    escapeKmS: 0.36,
+    meanTempC: null,
+    moons: null,
+    description:
+      '소행성대에서 두 번째로 무거운 천체로, 맨눈으로 볼 수 있는 유일한 소행성입니다. 2011–2012년 돈(Dawn) 탐사선이 궤도를 돌며 관측했습니다.',
+  },
+  pallas: {
+    massKg: 2.04e20,
+    densityKgM3: 2890,
+    gravityMS2: null,
+    escapeKmS: null,
+    meanTempC: null,
+    moons: null,
+    description: '1802년 두 번째로 발견된 소행성입니다. 궤도가 약 35° 기울어져 있어 탐사선이 찾아가기 어렵습니다.',
+  },
+  eros: {
+    massKg: 6.687e15,
+    densityKgM3: 2670,
+    gravityMS2: null,
+    escapeKmS: null,
+    meanTempC: null,
+    moons: null,
+    description:
+      '지구 근처를 지나는 길쭉한 소행성입니다. 2001년 니어 슈메이커(NEAR Shoemaker) 탐사선이 처음으로 소행성 표면에 내려앉았습니다.',
+  },
+  bennu: {
+    massKg: 7.329e10,
+    densityKgM3: 1190,
+    gravityMS2: null,
+    escapeKmS: null,
+    meanTempC: null,
+    moons: null,
+    description:
+      '탄소가 풍부한 지름 약 500 m의 근지구 소행성입니다. 오시리스-렉스(OSIRIS-REx) 탐사선이 2020년 표면 시료를 채취해 2023년 지구로 가져왔습니다.',
+  },
+  halley: {
+    massKg: 2.2e14,
+    densityKgM3: 600,
+    gravityMS2: null,
+    escapeKmS: null,
+    meanTempC: null,
+    moons: null,
+    description:
+      '약 76년마다 태양에 다가오는 가장 유명한 주기 혜성입니다. 1986년에 태양에 가장 가까웠고 다음은 2061년입니다. 행성과 반대 방향으로 공전합니다.',
+  },
+  churyumov: {
+    massKg: 1.0e13,
+    densityKgM3: 533,
+    gravityMS2: null,
+    escapeKmS: null,
+    meanTempC: null,
+    moons: null,
+    description:
+      '로제타 탐사선이 2014년부터 2년 동안 곁을 돌며 관측하고, 착륙선 필레를 표면에 내려보낸 혜성입니다. 오리 모양의 핵을 가졌습니다.',
+  },
+  oumuamua: {
+    massKg: null,
+    densityKgM3: null,
+    gravityMS2: null,
+    escapeKmS: null,
+    meanTempC: null,
+    moons: null,
+    description:
+      '2017년 발견된, 태양계 밖에서 날아온 것으로 확인된 첫 천체입니다. 태양을 한 번 스쳐 지나가는 쌍곡선 궤도라 다시 돌아오지 않습니다.',
   },
   moon: {
     massKg: 7.346e22,

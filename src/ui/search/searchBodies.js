@@ -35,6 +35,13 @@ const ENGLISH = {
   eris: 'eris',
   haumea: 'haumea',
   makemake: 'makemake',
+  vesta: 'vesta',
+  pallas: 'pallas',
+  eros: 'eros',
+  bennu: 'bennu',
+  halley: 'halley comet',
+  churyumov: 'churyumov gerasimenko 67p comet',
+  oumuamua: 'oumuamua 1i interstellar',
   moon: 'moon luna',
   io: 'io',
   europa: 'europa',
@@ -60,7 +67,7 @@ export function searchBodies(query, ids = BODY_IDS) {
     else if (name.startsWith(q)) score = 1
     else if (name.includes(q)) score = 2
     else if (isChosungOnly(q) && toChosung(name).startsWith(q)) score = 3
-    else if (ENGLISH[id].split(' ').some((word) => word.startsWith(q))) score = 4
+    else if ((ENGLISH[id] ?? id).split(' ').some((word) => word.startsWith(q))) score = 4
     else if (normalize(KIND_LABEL[body.kind]).startsWith(q)) score = 5
     else if (body.parent && normalize(BODIES[body.parent].name) === q) score = 6 // "목성" → 목성의 위성도
     if (score !== null) scored.push({ id, score, order })

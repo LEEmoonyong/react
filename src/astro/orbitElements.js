@@ -1,5 +1,5 @@
 import { GM_SUN_AU3_D2 } from './constants.js'
-import { RAD, TAU, normalizeDeg360 } from './math.js'
+import { RAD, TAU, normalizeDeg180, normalizeDeg360 } from './math.js'
 
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z
 const cross = (a, b) => ({
@@ -57,8 +57,15 @@ export function elementsFromState(r, v, gm = GM_SUN_AU3_D2) {
   const pastHalf = e > 1e-9 ? rv < 0 : nodeMag > 1e-12 ? r.z < 0 : r.y < 0
   if (pastHalf) nu = TAU - nu
 
-  const E = Math.atan2(Math.sqrt(1 - e * e) * Math.sin(nu), e + Math.cos(nu))
-  const M = E - e * Math.sin(E)
+  let M
+  if (e > 1) {
+    // 쌍곡선: tanh(H/2) = √((e−1)/(e+1))·tan(ν/2), 평균근점이각은 360도로 되돌리지 않는다
+    const H = 2 * Math.atanh(Math.sqrt((e - 1) / (e + 1)) * Math.tan(normalizeDeg180(nu * RAD) * (Math.PI / 360)))
+    M = (e * Math.sinh(H) - H) * RAD
+  } else {
+    const E = Math.atan2(Math.sqrt(1 - e * e) * Math.sin(nu), e + Math.cos(nu))
+    M = normalizeDeg360((E - e * Math.sin(E)) * RAD)
+  }
 
   return {
     a,
@@ -66,7 +73,7 @@ export function elementsFromState(r, v, gm = GM_SUN_AU3_D2) {
     I: I * RAD,
     omega: normalizeDeg360(omega * RAD),
     Omega: normalizeDeg360(Omega * RAD),
-    M: normalizeDeg360(M * RAD),
-    n: Math.sqrt(gm / a ** 3) * RAD,
+    M,
+    n: Math.sqrt(gm / Math.abs(a) ** 3) * RAD,
   }
 }

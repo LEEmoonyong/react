@@ -13,6 +13,7 @@ import { equatorialToEcliptic } from '../frames.js'
 import { positionFromElements } from '../kepler.js'
 import { angleBetween, length } from '../math.js'
 import { calendarToJd } from '../time.js'
+import { HORIZONS_SMALL_BODIES } from './fixtures/horizonsSmallBodies.js'
 import { HORIZONS_HELIOCENTRIC } from './fixtures/horizons.js'
 import { HORIZONS_PLANETS } from './fixtures/horizonsPlanets.js'
 
@@ -151,6 +152,22 @@ describe('왜소행성', () => {
     for (const [jd, x, y, z] of HORIZONS_HELIOCENTRIC[id]) {
       expect(arcsec(heliocentricPosition(id, jd), { x, y, z })).toBeLessThan(DWARF_TOLERANCE[id])
     }
+  })
+})
+
+describe('대표 소천체·혜성·성간 천체', () => {
+  // 실측 최대 오차(태양에서 본 방향): 베스타 13″, 팔라스 5″, 에로스 12″, 베누 63″(1999년 발견 무렵),
+  // 핼리 20″, 67P 2″, ʻ오우무아무아 6″(2017년 근일점)
+  const TOLERANCE = { vesta: 25, pallas: 15, eros: 25, bennu: 90, halley: 35, churyumov: 10, oumuamua: 15 }
+
+  it.each(Object.keys(TOLERANCE))('%s는 Horizons와 허용 오차 안에서 일치한다', (id) => {
+    for (const [jd, x, y, z] of HORIZONS_SMALL_BODIES[id]) {
+      expect(arcsec(heliocentricPosition(id, jd), { x, y, z })).toBeLessThan(TOLERANCE[id])
+    }
+  })
+
+  it('ʻ오우무아무아는 쌍곡선 궤도(e > 1)다', () => {
+    expect(osculatingElements('oumuamua', calendarToJd({ year: 2017, month: 10, day: 19 })).e).toBeGreaterThan(1.1)
   })
 })
 

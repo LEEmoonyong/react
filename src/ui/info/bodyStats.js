@@ -53,9 +53,11 @@ export function bodyStats(id, jdUT, jdTT) {
     lightTimeFromSunSeconds: (sunDistanceAU * AU_KM) / C_KM_S,
     lightTimeToEarthSeconds: earthDistanceAU === null ? null : (earthDistanceAU * AU_KM) / C_KM_S,
     speedKmS: visVivaSpeedKmS(orbitDistanceAU, elements.a, gm),
-    periodDays: orbitalPeriodDays(elements.a, gm),
+    // 쌍곡선 궤도(e > 1)는 돌아오지 않으므로 공전 주기와 원일점이 없다
+    unbound: elements.e >= 1,
+    periodDays: elements.e < 1 ? orbitalPeriodDays(elements.a, gm) : null,
     perihelionAU: perihelionAU(elements.a, elements.e),
-    aphelionAU: aphelionAU(elements.a, elements.e),
+    aphelionAU: elements.e < 1 ? aphelionAU(elements.a, elements.e) : null,
     phase: id === 'moon' ? moonPhase(jdTT) : null,
     eccentricity: elements.e,
     inclinationDeg: elements.I,
@@ -76,6 +78,7 @@ export function keplerSteps(id, jdTT) {
   const isPlanet = PLANET_IDS.includes(id)
   const moon = isMoon(id)
   const elements = isPlanet ? standishPlanetElements(id, jdTT) : osculatingElements(id, jdTT)
+  if (elements.e >= 1) return null // 쌍곡선 궤도는 타원용 케플러 방정식 단계로 설명할 수 없다
   const M = normalizeDeg180(elements.M)
   const E = solveKepler(M * DEG, elements.e)
   const nu = trueAnomalyFromEccentric(E, elements.e) * RAD

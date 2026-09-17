@@ -15,6 +15,15 @@ export const ROTATION_MODELS = {
   eris: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 360 / 15.79 },
   haumea: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 360 / (3.9155 / 24) },
   makemake: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 360 / (22.83 / 24) },
+  // 소행성·혜성. 베스타·에로스·67P는 IAU WGCCRE 2015, 베누는 오시리스-렉스 형상 모델의 자전축(역자전).
+  // 나머지는 자전축이 불확실하거나(팔라스) 불규칙하게 굴러서(핼리, ʻ오우무아무아) 자전 주기만 반영한다.
+  vesta: { ra0: 309.031, dec0: 42.235, W0: 285.39, Wdot: 1617.3329428 },
+  pallas: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 360 / (7.8132 / 24) },
+  eros: { ra0: 11.35, dec0: 17.22, W0: 326.07, Wdot: 1639.38864745 },
+  bennu: { ra0: 85.45, dec0: -60.17, W0: 0, Wdot: -360 / (4.296057 / 24) },
+  halley: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 360 / (52.8 / 24) },
+  churyumov: { ra0: 69.54, dec0: 64.11, W0: 114.69, Wdot: 696.543884 },
+  oumuamua: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 360 / (8.67 / 24) },
   // 갈릴레이 위성 — IAU WGCCRE 2015. 목성 섭동에 의한 주기항(최대 약 0.7도)은 생략했다.
   // 자전 주기가 공전 주기와 같아(조석 고정) 경도 0도가 늘 목성 쪽을 향한다.
   io: { ra0: 268.05, ra1: -0.009, dec0: 64.5, dec1: 0.003, W0: 200.39, Wdot: 203.4889538 },

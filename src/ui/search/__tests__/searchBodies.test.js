@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { BODY_IDS } from '../../../data/bodies.js'
 import { searchBodies, toChosung } from '../searchBodies.js'
 
 describe('toChosung', () => {
@@ -10,7 +11,7 @@ describe('toChosung', () => {
 
 describe('searchBodies', () => {
   it('빈 검색어는 전체 목록', () => {
-    expect(searchBodies('').length).toBe(19)
+    expect(searchBodies('').length).toBe(BODY_IDS.length)
   })
 
   it('이름 앞부분이 맞는 것을 먼저 보여 준다', () => {
@@ -32,6 +33,12 @@ describe('searchBodies', () => {
   it('종류와 모행성 이름으로 찾는다', () => {
     expect(searchBodies('위성')).toEqual(['moon', 'io', 'europa', 'ganymede', 'callisto'])
     expect(searchBodies('목성')).toEqual(['jupiter', 'io', 'europa', 'ganymede', 'callisto'])
+  })
+
+  it('혜성과 소행성을 찾는다', () => {
+    expect(searchBodies('혜성')).toEqual(['halley', 'churyumov'])
+    expect(searchBodies('67p')).toEqual(['churyumov'])
+    expect(searchBodies('소행성')).toEqual(['vesta', 'pallas', 'eros', 'bennu'])
   })
 
   it('맞는 것이 없으면 빈 목록', () => {

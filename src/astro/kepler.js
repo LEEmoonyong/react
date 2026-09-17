@@ -31,6 +31,20 @@ export function solveKepler(M, e) {
   return E
 }
 
+/**
+ * 쌍곡선 케플러 방정식 e·sinh H − H = M 을 뉴턴–랩슨으로 푼다 (e > 1), 라디안.
+ * M이 커도 수렴하도록 초기값은 asinh(M / e)를 쓴다 (|M|이 크면 H ≈ ln(2|M|/e)와 거의 같다).
+ */
+export function solveKeplerHyperbolic(M, e) {
+  let H = Math.asinh(M / e)
+  for (let i = 0; i < 100; i++) {
+    const dH = (e * Math.sinh(H) - H - M) / (e * Math.cosh(H) - 1)
+    H -= dH
+    if (Math.abs(dH) < 1e-12 * Math.max(1, Math.abs(H))) break
+  }
+  return H
+}
+
 /** 궤도면 좌표(x′는 근일점 방향) → J2000 황도 좌표. ω, I, Ω는 라디안. */
 export function orbitalPlaneToEcliptic(xp, yp, omega, I, Omega, out = {}) {
   const cw = Math.cos(omega)
@@ -48,9 +62,17 @@ export function orbitalPlaneToEcliptic(xp, yp, omega, I, Omega, out = {}) {
 /**
  * 케플러 요소 → 태양 중심 J2000 황도 좌표(AU).
  * @param {{a:number, e:number, I:number, omega:number, Omega:number, M:number}} el
- *   a는 AU, I(경사)·omega(근일점 인수)·Omega(승교점 경도)·M(평균근점이각)은 도
+ *   a는 AU, I(경사)·omega(근일점 인수)·Omega(승교점 경도)·M(평균근점이각)은 도.
+ *   쌍곡선 궤도(e > 1)는 a < 0이고 M은 쌍곡선 평균근점이각(360도로 되돌리지 않는다).
  */
 export function positionFromElements(el, out = {}) {
+  if (el.e > 1) {
+    const H = solveKeplerHyperbolic(el.M * DEG, el.e)
+    const scale = Math.abs(el.a)
+    const xh = scale * (el.e - Math.cosh(H))
+    const yh = scale * Math.sqrt(el.e * el.e - 1) * Math.sinh(H)
+    return orbitalPlaneToEcliptic(xh, yh, el.omega * DEG, el.I * DEG, el.Omega * DEG, out)
+  }
   const E = solveKepler(normalizeDeg180(el.M) * DEG, el.e)
   const xp = el.a * (Math.cos(E) - el.e)
   const yp = el.a * Math.sqrt(1 - el.e * el.e) * Math.sin(E)

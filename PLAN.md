@@ -136,6 +136,9 @@ src/
     astronomyEngine.js         # astronomy-engine 래퍼 (행성, 명왕성, 달, 갈릴레이 위성)
     moons.js                   # 위성 목록·모행성, 모행성 중심 위치·궤도 요소, 지구–달 질량중심 보정
     moonPhase.js               # 달의 위상(황경 차, 밝은 비율, 월령, 이름)
+    smallBodyField.js          # 소천체 목록 위치 계산 (정점 셰이더의 기준 구현)
+    orbitSamples.js            # 궤도선 점: 타원은 이심근점이각, 쌍곡선은 일정 거리까지
+    cometTail.js               # 혜성 이온·먼지 꼬리 모양
     rotation.js                # 자전축·본초자오선 방향, 자전 속도, 자전축 기울기(궤도면 기준)
     frames.js                  # 적도 ⇄ 황도, raDecToVector, toSpherical, eclipticToScene
     derived.js                 # vis-viva 속도, 공전 주기, 근일점·원일점, 진근점이각, 빛 도달 시간
@@ -175,6 +178,8 @@ src/
     bodies/  BodySphere.jsx  SunSphere.jsx  BodyAxes.jsx(자전축·적도·본초자오선 표시)
              → 6단계 이후 Planet.jsx  Earth.jsx  Rings.jsx  BodyMarker.jsx
     overlays/                  # 교육용 오버레이: 역행 시선·하늘 원·자취 (sightline.js는 순수 계산)
+    space/SmallBodyField.jsx   # 소천체 3.7만 개 점 (GPU 케플러 전파, shaders/smallBodies.*.glsl)
+    bodies/CometTails.jsx      # 혜성 꼬리
     orbits/  OrbitPath.jsx     # 접촉 궤도선(위성은 모행성 중심), 꼬리 페이드(정점 색), 선택·호버 강조
     sky/     SkyDome.jsx  StarField.jsx  ConstellationLines.jsx(이름 포함)
              MilkyWay.jsx  CelestialLines.jsx(황도선·천구 적도)  skyMath.js
@@ -223,10 +228,12 @@ src/
   data/bodyInfo.js             # 질량·밀도·중력·기온·위성·설명 (NASA Fact Sheet)
 public/
   textures/  fonts/            # Pretendard, DSEG7
+  data/small-bodies.json       # 소천체 목록 (번들에 넣지 않고 실행 중에 불러온다)
 scripts/
-  fetch-small-body-elements.mjs  # Horizons에서 소천체 궤도 요소를 받아 data 파일 생성
+  fetch-small-body-elements.mjs  # Horizons에서 왜소행성·대표 소천체·혜성 궤도 요소를 받아 data 파일 생성
   fetch-sky-data.mjs             # d3-celestial에서 별·별자리 데이터 생성
   fetch-textures.mjs             # Solar System Scope 텍스처를 받아 WebP로 변환
+  fetch-small-body-catalog.mjs   # SBDB 소천체 목록 → public/data/small-bodies.json
 ```
 
 ---
@@ -806,19 +813,22 @@ useFrame((_, rawDt) => {                         // priority -1: 천체 갱신 �
 
 ## 10. 확장 로드맵 (태양계 이후)
 
-1. **소천체**: JPL SBDB/MPC의 실제 소행성 1만 개 이상(소행성대, 트로이군)을
-   `InstancedMesh`/`Points`로, 위치 계산은 Web Worker 또는 GPU 셰이더. 혜성(높은 `e`),
-   쌍곡선 궤도(`sinh` 기반 솔버). 카이퍼 벨트.
-2. **외태양계**: 태양권 개략도, 보이저·뉴호라이즌스 궤적(JPL Horizons 샘플링). 자유 비행으로
-   탐사선 경로를 따라가는 투어.
-3. **지표면 관측(플라네타리움) 모드**: 지구 위 도시(예: 서울)에서 본 하늘. 이미 있는 별·별자리·
-   행성 위치 계산을 그대로 재사용하고 카메라만 지표면에 둡니다.
-4. **근처 항성**: HYG 카탈로그로 별을 실제 3D 위치에 배치(시차 → 거리). 이 단계부터
-   **floating origin 필수**, 씬 단위를 광년으로 전환하고 AU 스케일에서 부드럽게 전환.
-   자유 비행의 거리 비례 속도가 그대로 항성 간 비행에도 쓰입니다.
-5. **우리 은하**: 절차적 은하 모델(파티클 + 원반), 태양 위치 표시.
-6. **외계행성계**: NASA Exoplanet Archive의 `a, e, P, M★`로 케플러 엔진·`Planet` 컴포넌트 재사용.
-7. **모바일 자유 비행**: 가상 조이스틱 + 자이로 시점.
+0–10단계와 같은 방식으로 단계마다 구현 → 테스트·화면 확인 → 커밋합니다.
+
+| 단계 | 이름 | 산출물 | 완료 기준 |
+|---|---|---|---|
+| 11 ✅ | 소천체 | SBDB 목록 37,638개(소행성대 H<14 19,993, 근지구 H<20 4,797, 목성 트로이군 H<14 4,511, 켄타우루스 1,050, 카이퍼 벨트 7,287)를 `public/data`에서 불러와 정점 셰이더로 케플러 전파, 무리별 켜기·끄기. 대표 소천체 7개(베스타·팔라스·에로스·베누·핼리 혜성·67P·ʻ오우무아무아)를 Horizons 다중 시점 요소로 추가(쌍곡선 케플러 풀이), 이심근점이각 기준 궤도선·쌍곡선 궤도선, 혜성 이온·먼지 꼬리, 정보 패널(작은 반지름 m 표시, 쌍곡선은 공전 주기 없음) | 쌍곡선 케플러 방정식·상태 벡터 왕복 테스트; Horizons 대비 대표 소천체 오차(태양에서 본 방향) 베스타 13″·팔라스 5″·에로스 12″·베누 63″·핼리 20″·67P 2″·ʻ오우무아무아 6″(근일점 전후 10일 간격 요소); 목록 분포 테스트(소행성대 99% 이상 화성–목성 궤도 사이, 트로이군 90% 이상 목성 앞뒤 30–95°, 카이퍼 벨트 90% 이상 28 AU 밖, 목록의 베스타가 5년 뒤 1° 이내). 화면: 소행성대·트로이군 두 무리·카이퍼 벨트, 1986년 핼리 혜성 꼬리, 2017년 ʻ오우무아무아 쌍곡선 궤도 확인. 점 무리를 켜고 꺼도 프레임당 CPU 시간 차이 없음(0.86 / 0.93 ms) |
+| 12 | 외태양계와 탐사선 | 보이저 1·2, 뉴호라이즌스, 파이어니어 궤적(Horizons 벡터 샘플링), 태양권 경계 개략도, 탐사선 따라가기 투어 | 발사일·행성 근접 통과 날짜에 탐사선이 해당 행성 곁에 있음 |
+| 13 | 지표면 관측(플라네타리움) | 지구 위 위치(서울 등)에서 본 하늘, 지평선·방위, 일출·일몰, 행성 고도·방위각 | 서울의 일출·일몰 시각이 천문연구원 값과 1분 이내 |
+| 14 | 근처 항성 | HYG 카탈로그로 수십 광년 안 별의 3D 배치, floating origin, AU ↔ 광년 스케일 전환, 항성 간 자유 비행 | 태양에서 본 별자리 모양이 기존 천구와 일치; 알파 센타우리까지 비행해도 떨림 없음 |
+| 15 | 우리 은하 | 절차적 은하 모델(원반·나선팔·팽대부), 태양 위치 표시, 은하 좌표 | 은하 중심 방향이 궁수자리와 일치 |
+| 16 | 외계행성계 | NASA Exoplanet Archive의 a·e·P·M★로 다른 항성계 표시, 케플러 엔진 재사용 | 알려진 행성의 공전 주기가 자료와 일치 |
+| 17 | 모바일 자유 비행 | 가상 조이스틱, 자이로 시점 | 태블릿에서 자유 비행으로 지구에 도착 가능 |
+
+- **소천체 위치 정확도**: 목록의 소천체는 궤도 요소 한 벌로 2체 문제 전파만 하므로 기준 시각(2026년)에서
+  수십 년 멀어지면 수 도까지 어긋날 수 있습니다. 분포를 보여 주는 용도이고, 대표 소천체만 Horizons 다중 시점 요소로
+  정밀하게 계산합니다.
+- **14단계부터 floating origin 필수**: 씬 단위를 광년으로 바꾸면 태양계 안쪽이 부동소수점 한계에 걸립니다.
 
 ---
 

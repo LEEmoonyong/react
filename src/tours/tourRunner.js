@@ -30,7 +30,19 @@ export function applyTourStep(step, { store = useSimStore, clock = simClock, now
 }
 
 // 투어가 끝나면 되돌릴 표시 설정
-const RESTORE_KEYS = ['scaleMode', 'showOrbits', 'showLabels', 'showConstellations', 'showGrid', 'showCelestialLines', 'showAxes', 'realisticLight']
+const RESTORE_KEYS = [
+  'scaleMode',
+  'showOrbits',
+  'showLabels',
+  'showConstellations',
+  'showGrid',
+  'showCelestialLines',
+  'showAxes',
+  'realisticLight',
+  'showAsteroidBelt',
+  'showNearEarth',
+  'showKuiperBelt',
+]
 
 export function snapshotDisplay(state) {
   return Object.fromEntries(RESTORE_KEYS.map((key) => [key, state[key]]))

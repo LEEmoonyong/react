@@ -82,7 +82,14 @@ export const TOURS = [
         text: '화성은 보통 별들 사이를 서쪽에서 동쪽으로 조금씩 옮겨 갑니다. 그런데 몇 달 동안은 거꾸로 가는 것처럼 보일 때가 있습니다. 이것을 역행이라고 합니다.\n\n노란 선은 지구에서 화성을 바라보는 시선이고, 지구를 둘러싼 흐린 원은 별이 있는 먼 밤하늘을 나타냅니다.',
         time: { at: () => utc(2026, 11, 1) },
         // 하늘 원이 지구를 중심으로 하므로 지구를 따라가며 위에서 본다. 그리드·별자리는 자취를 가리지 않게 끈다
-        display: { ...BASE_DISPLAY, showAxes: false, showGrid: false, showConstellations: false },
+        display: {
+          ...BASE_DISPLAY,
+          showAxes: false,
+          showGrid: false,
+          showConstellations: false,
+          showAsteroidBelt: false,
+          showKuiperBelt: false,
+        },
         camera: { id: 'earth', view: { from: 'north', elevationDeg: 80, distance: 50 } },
         select: null,
         overlay: { type: 'sightline', from: 'earth', to: 'mars', startJdUT: utc(2026, 11, 1), endJdUT: utc(2027, 6, 1) },

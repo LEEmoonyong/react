@@ -11,6 +11,7 @@ import {
   formatDurationSeconds,
   formatKoreanNumber,
   formatPeriodDays,
+  formatRadiusKm,
   formatRotationHours,
   formatScientific,
 } from './format.js'
@@ -113,15 +114,17 @@ export default function InfoPanel() {
       <section>
         <h3>기본 정보</h3>
         <dl>
-          <Row label="반지름">{`${formatKoreanNumber(body.radiusKm)} km`}</Row>
-          <Row label="질량">{`${formatScientific(info.massKg)} kg`}</Row>
+          <Row label="반지름">{formatRadiusKm(body.radiusKm)}</Row>
+          <Row label="질량">{info.massKg && `${formatScientific(info.massKg)} kg`}</Row>
           <Row label="평균 밀도">{info.densityKgM3 && `${formatKoreanNumber(info.densityKgM3)} kg/m³`}</Row>
           <Row label="표면 중력">{info.gravityMS2 && `${info.gravityMS2} m/s²`}</Row>
           <Row label="탈출 속도">{info.escapeKmS && `${info.escapeKmS} km/s`}</Row>
           <Row label="자전 주기">{formatRotationHours(stats.rotationHours)}</Row>
           {selectedId !== 'sun' && (
             <>
-              <Row label="공전 주기">{formatPeriodDays(stats.periodDays)}</Row>
+              <Row label="공전 주기">
+                {stats.unbound ? '없음 (태양계를 벗어나는 궤도)' : formatPeriodDays(stats.periodDays)}
+              </Row>
               <Row label="자전축 기울기">{deg(stats.obliquityDeg, 1)}</Row>
               <Row label="궤도 이심률">{stats.eccentricity.toFixed(4)}</Row>
               <Row label={parentName ? '궤도 경사(황도 기준)' : '궤도 경사'}>{deg(stats.inclinationDeg)}</Row>
@@ -130,7 +133,11 @@ export default function InfoPanel() {
                   {`${formatKoreanNumber(stats.perihelionAU * AU_KM)} / ${formatKoreanNumber(stats.aphelionAU * AU_KM)} km`}
                 </Row>
               ) : (
-                <Row label={APSIS_LABEL.sun}>{`${stats.perihelionAU.toFixed(3)} / ${stats.aphelionAU.toFixed(3)} AU`}</Row>
+                <Row label={APSIS_LABEL.sun}>
+                  {stats.unbound
+                    ? `${stats.perihelionAU.toFixed(3)} AU / 없음`
+                    : `${stats.perihelionAU.toFixed(3)} / ${stats.aphelionAU.toFixed(3)} AU`}
+                </Row>
               )}
             </>
           )}

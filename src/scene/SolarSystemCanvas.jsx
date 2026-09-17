@@ -13,6 +13,7 @@ import LabelProjector from './labels/LabelProjector.jsx'
 import SkyDome from './sky/SkyDome.jsx'
 import DistanceRings from './space/DistanceRings.jsx'
 import EclipticGrid from './space/EclipticGrid.jsx'
+import SmallBodyField from './space/SmallBodyField.jsx'
 
 export default function SolarSystemCanvas() {
   const showGrid = useSimStore((state) => state.showGrid)
@@ -44,6 +45,7 @@ export default function SolarSystemCanvas() {
           <DistanceRings />
         </>
       )}
+      <SmallBodyField />
       <SolarSystem />
       <LabelProjector />
       <PostEffects />

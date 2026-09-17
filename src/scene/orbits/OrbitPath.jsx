@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Color } from 'three'
 import { orbitalPeriodDays } from '../../astro/derived.js'
 import { osculatingElements } from '../../astro/ephemeris.js'
-import { positionFromElements } from '../../astro/kepler.js'
+import { orbitSamples } from '../../astro/orbitSamples.js'
 import { BODIES } from '../../data/bodies.js'
 import { bodyPositions } from '../../sim/bodyPositions.js'
 import { sceneMoonOffset, toScene } from '../../sim/scale.js'
@@ -41,10 +41,10 @@ export default function OrbitPath({ id }) {
 
   const orbit = useMemo(() => {
     const elements = osculatingElements(id, jdTT)
+    const samples = orbitSamples(elements, SEGMENTS)
     const points = []
     let radius = 0
-    for (let i = 0; i <= SEGMENTS; i++) {
-      const p = positionFromElements({ ...elements, M: (i * 360) / SEGMENTS })
+    for (const p of samples.points) {
       const q = parent ? sceneMoonOffset(p, BODIES[parent].radiusKm, scaleMode) : toScene(p, scaleMode)
       points.push([q.x, q.y, q.z])
       radius = Math.max(radius, Math.hypot(q.x, q.y, q.z))
@@ -52,6 +52,8 @@ export default function OrbitPath({ id }) {
     return {
       points,
       radius,
+      anomalies: samples.anomalies,
+      closed: samples.closed,
       M0: elements.M,
       n: elements.n ?? 360 / orbitalPeriodDays(elements.a), // 평균 운동(도/일)
       jd0: jdTT,
@@ -95,8 +97,14 @@ export default function OrbitPath({ id }) {
     lastAnomaly.current = anomaly
 
     for (let i = 0; i <= SEGMENTS; i++) {
-      const behind = ((((anomaly - (i * 360) / SEGMENTS) % 360) + 360) % 360) / 360 // 0: 천체 위치, 1: 한 바퀴 뒤
-      const k = 0.2 + 0.8 * (1 - behind) ** 2
+      let k
+      if (orbit.closed) {
+        const behind = ((((anomaly - orbit.anomalies[i]) % 360) + 360) % 360) / 360 // 0: 천체 위치, 1: 한 바퀴 뒤
+        k = 0.2 + 0.8 * (1 - behind) ** 2
+      } else {
+        // 쌍곡선: 지나온 길은 밝게, 앞으로 갈 길은 흐리게
+        k = orbit.anomalies[i] <= anomaly ? 0.9 : 0.3
+      }
       colors.current[i * 3] = baseColor.r * k
       colors.current[i * 3 + 1] = baseColor.g * k
       colors.current[i * 3 + 2] = baseColor.b * k

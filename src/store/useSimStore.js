@@ -9,6 +9,9 @@ const DISPLAY_KEYS = [
   'showGrid',
   'showCelestialLines',
   'showAxes',
+  'showAsteroidBelt',
+  'showNearEarth',
+  'showKuiperBelt',
   'realisticLight',
 ]
 
@@ -23,6 +26,10 @@ export const useSimStore = create((set) => ({
   showGrid: true,
   showCelestialLines: true,
   showAxes: false,
+  /** 소천체 점 무리: 소행성대·트로이군 / 근지구 소행성 / 카이퍼 벨트·켄타우루스 */
+  showAsteroidBelt: true,
+  showNearEarth: false,
+  showKuiperBelt: true,
   realisticLight: false,
 
   /** 카메라 모드: orbit(대상 주위 회전) | fly(자유 비행) */
@@ -97,5 +104,8 @@ export const useSimStore = create((set) => ({
   toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
   toggleCelestialLines: () => set((state) => ({ showCelestialLines: !state.showCelestialLines })),
   toggleAxes: () => set((state) => ({ showAxes: !state.showAxes })),
+  toggleAsteroidBelt: () => set((state) => ({ showAsteroidBelt: !state.showAsteroidBelt })),
+  toggleNearEarth: () => set((state) => ({ showNearEarth: !state.showNearEarth })),
+  toggleKuiperBelt: () => set((state) => ({ showKuiperBelt: !state.showKuiperBelt })),
   toggleRealisticLight: () => set((state) => ({ realisticLight: !state.realisticLight })),
 }))

@@ -5,9 +5,10 @@ import { blurOnPointerUp } from '../common/blurOnPointerUp.js'
 // 왼쪽 천체 목록. 행성 아래에 위성을 들여 쓴다. 누르면 그 천체로 날아간다.
 
 const GROUPS = [
-  { title: '항성', kind: 'star' },
-  { title: '행성', kind: 'planet' },
-  { title: '왜소행성', kind: 'dwarf' },
+  { title: '항성', kinds: ['star'] },
+  { title: '행성', kinds: ['planet'] },
+  { title: '왜소행성', kinds: ['dwarf'] },
+  { title: '소행성·혜성', kinds: ['asteroid', 'comet', 'interstellar'] },
 ]
 
 const childrenOf = (id) => BODY_IDS.filter((child) => BODIES[child].parent === id)
@@ -56,11 +57,11 @@ export default function BodyList() {
 
   return (
     <nav className="body-list" aria-label="천체 목록">
-      {GROUPS.map(({ title, kind }) => (
-        <section key={kind}>
+      {GROUPS.map(({ title, kinds }) => (
+        <section key={title}>
           <h3>{title}</h3>
           <ul>
-            {BODY_IDS.filter((id) => BODIES[id].kind === kind).map((id) => (
+            {BODY_IDS.filter((id) => kinds.includes(BODIES[id].kind)).map((id) => (
               <Row key={id} id={id} />
             ))}
           </ul>

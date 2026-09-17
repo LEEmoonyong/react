@@ -41,4 +41,21 @@ describe('elementsFromState', () => {
       expect(Math.hypot(back.x - position.x, back.y - position.y, back.z - position.z)).toBeLessThan(1e-12)
     }
   })
+
+  it('탈출 속도보다 빠르면 쌍곡선(a < 0, e > 1) 요소를 구하고, 되돌린 위치가 같다', () => {
+    // 지구 궤도 거리에서 태양 탈출 속도(약 42 km/s)보다 빠른 45 km/s로 비스듬히 지나간다
+    const kmPerSecondToAuPerDay = 86_400 / 149_597_870.7
+    const position = { x: 0.8, y: 0.5, z: 0.2 }
+    const velocity = { x: -20 * kmPerSecondToAuPerDay, y: 38 * kmPerSecondToAuPerDay, z: 12 * kmPerSecondToAuPerDay }
+    const el = elementsFromState(position, velocity)
+    expect(el.a).toBeLessThan(0)
+    expect(el.e).toBeGreaterThan(1)
+    const back = positionFromElements(el)
+    expect(Math.hypot(back.x - position.x, back.y - position.y, back.z - position.z)).toBeLessThan(1e-10)
+
+    // 하루 뒤: M이 n만큼 늘어난 위치가 속도 방향으로 움직인 위치와 거의 같다
+    const later = positionFromElements({ ...el, M: el.M + el.n * 0.001 })
+    expect(later.x - position.x).toBeCloseTo(velocity.x * 0.001, 7)
+    expect(later.y - position.y).toBeCloseTo(velocity.y * 0.001, 7)
+  })
 })

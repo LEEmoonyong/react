@@ -7,7 +7,7 @@ import { AU_KM } from '../astro/constants.js'
 
 export const SCALE_MODES = ['educational', 'real']
 
-const EARTH_ORBIT_UNITS = 10 // 교육용 모드에서 지구 궤도 반지름
+export const EARTH_ORBIT_UNITS = 10 // 교육용 모드에서 지구 궤도 반지름
 const EARTH_RADIUS_KM = 6371
 const EARTH_RADIUS_UNITS = 0.12 // 교육용 모드에서 지구 반지름
 const RADIUS_EXPONENT = 0.4 // 크기 차이를 줄여 작은 천체도 보이게 한다

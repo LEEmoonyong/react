@@ -13,7 +13,7 @@ import { labelElements } from './labelRegistry.js'
 // - 라벨이 겹치면 우선순위(선택 > 태양 > 행성 > 왜소행성 > 위성)가 낮은 것을 숨긴다
 // - 위성이 화면에서 모행성에 붙어 보일 만큼 멀리 있으면 위성의 라벨과 점을 숨긴다
 
-const PRIORITY = { star: 0, planet: 1, dwarf: 2, moon: 3 }
+const PRIORITY = { star: 0, planet: 1, dwarf: 2, asteroid: 2.5, comet: 2.5, interstellar: 2.5, moon: 3 }
 // 같은 종류끼리 겹치면 지구 라벨을 남긴다
 const priorityOf = (id, selectedId) => (id === selectedId ? -1 : id === 'earth' ? 0.5 : PRIORITY[BODIES[id].kind])
 const LABEL_HEIGHT = 18

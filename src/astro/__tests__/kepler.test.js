@@ -5,6 +5,7 @@ import {
   positionFromElements,
   propagateMeanMotion,
   solveKepler,
+  solveKeplerHyperbolic,
   standishPosition,
 } from '../kepler.js'
 import { length } from '../math.js'
@@ -78,5 +79,33 @@ describe('propagateMeanMotion', () => {
     expect(q.x).toBeCloseTo(p.x, 9)
     expect(q.y).toBeCloseTo(p.y, 9)
     expect(q.z).toBeCloseTo(p.z, 9)
+  })
+})
+
+describe('쌍곡선 궤도', () => {
+  it('solveKeplerHyperbolic은 e·sinh H − H = M 을 만족한다 (M이 아주 커도)', () => {
+    for (const e of [1.001, 1.2, 3, 10]) {
+      for (const M of [-5000, -3, -0.1, 0, 0.01, 2, 80, 1e5]) {
+        const H = solveKeplerHyperbolic(M, e)
+        expect(e * Math.sinh(H) - H).toBeCloseTo(M, 6)
+      }
+    }
+  })
+
+  it('M = 0이면 근일점 거리 q = |a|(e − 1)에 있다', () => {
+    const el = { a: -1.2735, e: 1.2011, I: 122.7, omega: 241.8, Omega: 24.6, M: 0 }
+    const p = positionFromElements(el)
+    expect(Math.hypot(p.x, p.y, p.z)).toBeCloseTo(1.2735 * 0.2011, 10)
+  })
+
+  it('M이 커지면 태양에서 계속 멀어지고 되돌아오지 않는다', () => {
+    const el = { a: -1.2735, e: 1.2011, I: 122.7, omega: 241.8, Omega: 24.6 }
+    let previous = 0
+    for (const M of [0, 50, 500, 5000, 50000]) {
+      const p = positionFromElements({ ...el, M })
+      const r = Math.hypot(p.x, p.y, p.z)
+      expect(r).toBeGreaterThan(previous)
+      previous = r
+    }
   })
 })
