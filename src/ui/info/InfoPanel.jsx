@@ -7,10 +7,11 @@ import { useClock } from '../time/useClock.js'
 import { SKY_OBJECT_IDS } from '../../sim/groundState.js'
 import { focusBody } from '../focusBody.js'
 import ObserverRows from './ObserverRows.jsx'
-import { isStarKey } from '../../sim/nearbyStars.js'
+import { isPlanetKey, isStarKey } from '../../sim/nearbyStars.js'
 import SpacecraftInfo from './SpacecraftInfo.jsx'
 import StarInfoPanel from './StarInfoPanel.jsx'
 import GalaxyInfoPanel from './GalaxyInfoPanel.jsx'
+import PlanetInfoPanel from './PlanetInfoPanel.jsx'
 import { isGalaxyKey } from '../../sim/galaxyScene.js'
 import { bodyStats, keplerSteps } from './bodyStats.js'
 import {
@@ -54,6 +55,7 @@ export default function InfoPanel() {
   if (!selectedId) return null
   if (isStarKey(selectedId)) return <StarInfoPanel starKey={selectedId} />
   if (isGalaxyKey(selectedId)) return <GalaxyInfoPanel />
+  if (isPlanetKey(selectedId)) return <PlanetInfoPanel planetKey={selectedId} />
 
   const body = BODIES[selectedId]
   const info = BODY_INFO[selectedId]

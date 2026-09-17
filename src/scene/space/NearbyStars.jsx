@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, SRGBColorSpace, Vector3 } from 'three'
 import { apparentMagnitude, splitHighLow } from '../../astro/stars.js'
 import { STAR_NAMES_KO } from '../../data/starNames.js'
-import { loadNearbyStars, starSceneRadius, starScenePosition, useNearbyStars } from '../../sim/nearbyStars.js'
+import { isPlanetKey, loadNearbyStars, starSceneRadius, starScenePosition, useNearbyStars } from '../../sim/nearbyStars.js'
 import { sceneToRealAU, toScene } from '../../sim/scale.js'
 import { useSimStore } from '../../store/useSimStore.js'
 import TextSprite from '../labels/TextSprite.jsx'
@@ -159,7 +159,10 @@ function StarGlow({ star, scaleMode }) {
   const group = useRef(null)
   const position = starScenePosition(star.key, scaleMode)
   const radius = starSceneRadius(star.key, scaleMode)
-  const color = useMemo(() => new Color(...colorOf(star)).multiplyScalar(2.2), [star])
+  // 교육용 스케일은 별을 크게 키워 두었으므로 빛 번짐을 작게 해 가까운 행성 궤도를 가리지 않게 한다
+  const glow = radius * (scaleMode === 'real' ? GLOW_SPRITE_RADII : 2.5)
+  // 교육용 스케일에서는 별이 크게 그려지므로 번짐(Bloom)을 줄여 둘레의 행성을 덜 가린다
+  const color = useMemo(() => new Color(...colorOf(star)).multiplyScalar(scaleMode === 'real' ? 2.2 : 1.15), [star, scaleMode])
   if (!position) return null
   return (
     <group ref={group} position={[position.x, position.y, position.z]} onClick={selectStar(star.key)}>
@@ -167,7 +170,7 @@ function StarGlow({ star, scaleMode }) {
         <sphereGeometry args={[radius, 32, 16]} />
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
-      <sprite scale={[radius * GLOW_SPRITE_RADII, radius * GLOW_SPRITE_RADII, 1]}>
+      <sprite scale={[glow, glow, 1]}>
         <spriteMaterial map={getGlowTexture()} color={color} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
       </sprite>
     </group>
@@ -194,7 +197,7 @@ function useNearestStarKeys(stars, scaleMode) {
 }
 
 export default function NearbyStars() {
-  const { stars } = useNearbyStars()
+  const { stars, byKey, planetByKey, systemById } = useNearbyStars()
   const scaleMode = useSimStore((state) => state.scaleMode)
   const selectedId = useSimStore((state) => state.selectedId)
 
@@ -207,7 +210,9 @@ export default function NearbyStars() {
   const glowKeys = useNearestStarKeys(stars, scaleMode)
 
   if (!stars) return null
-  const selectedStar = selectedId?.startsWith('star:') ? stars.find((star) => star.key === selectedId) : null
+  // 외계행성을 고르면 그 주인 별을 고른 별처럼 빛나게 한다
+  const selectedStarKey = isPlanetKey(selectedId) ? systemById.get(planetByKey.get(selectedId)?.systemId)?.starKey : selectedId
+  const selectedStar = selectedStarKey?.startsWith('star:') ? (byKey.get(selectedStarKey) ?? null) : null
   const extraLabel = selectedStar && !labelled.includes(selectedStar) ? [selectedStar] : []
   const glowStars = stars.filter((star) => glowKeys.includes(star.key) || star === selectedStar)
 

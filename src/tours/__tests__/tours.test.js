@@ -11,9 +11,13 @@ import { RATE_STEPS } from '../../ui/time/speedScale.js'
 import { applyTourStep, snapshotDisplay } from '../tourRunner.js'
 import { TOURS, tourById } from '../tours.js'
 
-const STAR_IDS = new Set(
-  JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', 'nearby-stars.json'), 'utf8')).stars.map((row) => `star:${row[0]}`),
-)
+const EXOPLANETS = JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', 'exoplanets.json'), 'utf8'))
+const STAR_IDS = new Set([
+  ...JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', 'nearby-stars.json'), 'utf8')).stars.map((row) => `star:${row[0]}`),
+  // HYG에 없는 외계행성 주인 별
+  ...EXOPLANETS.systems.filter((system) => system.starId === null).map((system) => `star:x-${system.id}`),
+])
+const PLANET_IDS = new Set(EXOPLANETS.systems.flatMap((system) => system.planets.map((row) => `planet:${system.id}:${row[0]}`)))
 
 const NOW = calendarToJd({ year: 2026, month: 9, day: 17, hour: 3 })
 const initial = useSimStore.getState()
@@ -47,7 +51,7 @@ describe('투어 데이터', () => {
   it('카메라·선택·오버레이가 가리키는 천체가 모두 있다', () => {
     for (const tour of TOURS) {
       for (const step of tour.steps) {
-        const known = (id) => Boolean(BODIES[id]) || STAR_IDS.has(id) || id === GALAXY_KEY
+        const known = (id) => Boolean(BODIES[id]) || STAR_IDS.has(id) || PLANET_IDS.has(id) || id === GALAXY_KEY
         if (step.camera) expect(known(step.camera.id)).toBe(true)
         if (step.select) expect(known(step.select)).toBe(true)
         if (step.overlay) {
@@ -148,6 +152,23 @@ describe('투어 내용이 천문 사실과 맞는다', () => {
     const center = galacticDirectionScene(0, 0)
     const [cx, cy, cz] = last.camera.view.direction
     expect(cx * center.x + cy * center.y + cz * center.z).toBeLessThan(-0.99)
+  })
+
+  it('외계행성 투어: 행성이 실제로 그 별의 행성이고, 목록을 불러오기 전에는 대체 시점을 쓴다', () => {
+    const steps = stepsOf('exoplanets')
+    const systemOf = (starKey) =>
+      EXOPLANETS.systems.find((system) => (system.starId === null ? `star:x-${system.id}` : `star:${system.starId}`) === starKey)
+    expect(systemOf('star:70666').host).toBe('Proxima Cen')
+    expect(systemOf('star:112997').host).toBe('51 Peg')
+    expect(systemOf('star:x-trappist-1').planets).toHaveLength(7)
+    for (const step of steps) {
+      if (step.select?.startsWith('planet:')) {
+        const [, systemId] = step.select.split(':')
+        const cameraSystem = systemOf(step.camera.id) ?? EXOPLANETS.systems.find((system) => step.camera.id.includes(system.id))
+        expect(cameraSystem.id).toBe(systemId)
+      }
+    }
+    expect(steps[3].camera.view()).toMatchObject({ from: 'north' })
   })
 
   it('달 투어는 정보 패널에 달을 연다', () => {

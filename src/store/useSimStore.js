@@ -19,6 +19,7 @@ const DISPLAY_KEYS = [
   'showNearbyStars',
   'showGalaxy',
   'showGalacticGrid',
+  'showExoplanets',
   'showHorizonGrid',
   'showAtmosphere',
   'realisticLight',
@@ -48,6 +49,8 @@ export const useSimStore = create((set) => ({
   showGalaxy: true,
   /** 천구에 은하 적도·은하 중심 방향 */
   showGalacticGrid: false,
+  /** 외계행성계 (주인 별 가까이 가거나 고르면 궤도·행성) */
+  showExoplanets: true,
   realisticLight: false,
 
   /** 카메라 모드: orbit(대상 주위 회전) | fly(자유 비행) | ground(지표면에서 하늘 보기) */
@@ -147,5 +150,6 @@ export const useSimStore = create((set) => ({
   toggleNearbyStars: () => set((state) => ({ showNearbyStars: !state.showNearbyStars })),
   toggleGalaxy: () => set((state) => ({ showGalaxy: !state.showGalaxy })),
   toggleGalacticGrid: () => set((state) => ({ showGalacticGrid: !state.showGalacticGrid })),
+  toggleExoplanets: () => set((state) => ({ showExoplanets: !state.showExoplanets })),
   toggleRealisticLight: () => set((state) => ({ realisticLight: !state.realisticLight })),
 }))

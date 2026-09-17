@@ -88,6 +88,52 @@ function StarRows() {
   )
 }
 
+// 목록에 늘 넣는 유명한 행성계 (가까운 순 목록 뒤에 붙인다)
+const FEATURED_SYSTEMS = ['trappist-1', '51-peg']
+const NEAREST_SYSTEMS = 8
+
+/** 외계행성계: 가까운 순 몇 개와 유명한 행성계. 누르면 행성계 전체가 보이게 주인 별로 날아간다 */
+function ExoplanetRows() {
+  const { systems, byKey } = useNearbyStars()
+  const selectedId = useSimStore((state) => state.selectedId)
+  if (!systems.length) return null
+  const shown = systems.slice(0, NEAREST_SYSTEMS)
+  for (const id of FEATURED_SYSTEMS) {
+    const system = systems.find((s) => s.id === id)
+    if (system && !shown.includes(system)) shown.push(system)
+  }
+  return (
+    <section>
+      <h3>외계행성계</h3>
+      <ul>
+        {shown.map((system) => {
+          const star = byKey.get(system.starKey)
+          return (
+            <li key={system.id}>
+              <button
+                type="button"
+                className={`body-row ${selectedId === system.starKey ? 'is-selected' : ''}`}
+                onClick={() => {
+                  focusBody(system.starKey)
+                  if (window.matchMedia('(max-width: 900px)').matches) useSimStore.getState().setSidebarOpen(false)
+                }}
+                onPointerUp={blurOnPointerUp}
+                title={`${star.name} 행성계로 이동`}
+              >
+                <span className="body-dot" style={{ background: '#9fe0b0' }} />
+                {star.name}
+                <small className="body-row-note">
+                  행성 {system.planets.length} · {(star.distanceAU / LIGHT_YEAR_AU).toFixed(0)}광년
+                </small>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
 /** 우리 은하 (고르면 실제 스케일로 바꿔 은하 전체를 본다) */
 function GalaxyRow() {
   const selected = useSimStore((state) => state.selectedId === GALAXY_KEY)
@@ -136,6 +182,7 @@ export default function BodyList() {
         </section>
       ))}
       <StarRows />
+      <ExoplanetRows />
       <GalaxyRow />
     </nav>
   )

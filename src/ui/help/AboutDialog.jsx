@@ -31,6 +31,13 @@ export default function AboutDialog() {
             남긴 파생 데이터(nearby-stars.json)도 같은 라이선스를 따릅니다.
           </li>
           <li>
+            외계행성(100광년 안 약 530개)의 공전 주기·궤도·크기·질량·발견 정보:{' '}
+            {link('https://exoplanetarchive.ipac.caltech.edu/', 'NASA Exoplanet Archive')} (Planetary Systems Composite
+            Parameters). This research has made use of the NASA Exoplanet Archive, which is operated by the California
+            Institute of Technology, under contract with the National Aeronautics and Space Administration under the
+            Exoplanet Exploration Program. 생명 가능 지대는 Kopparapu 외 2014의 보수적 기준.
+          </li>
+          <li>
             우리 은하 모형: 태양–은하 중심 거리 8.15 kpc·원운동 속도 236 km/s·나선팔 로그 나선 꼴(Reid 외 2019), 태양의
             은하면 위 높이(Bennett &amp; Bovy 2019), 막대 기울기(Wegg 외 2015), 궁수자리 A* 질량(GRAVITY 2022), 나선팔 접선
             방향 검증값(Vallée 2016). 은하 좌표 변환 행렬은 Hipparcos 목록 1권의 J2000 값.
@@ -78,6 +85,11 @@ export default function AboutDialog() {
             <strong>교육용 스케일</strong>은 전체를 한 화면에 담으려고 거리를 제곱근으로 줄이고 천체를 크게 키웠습니다.
             방향과 순서는 맞지만 크기와 거리의 비율은 실제와 다릅니다. <strong>실제 스케일</strong>은 1 AU를 1로 둔 실제
             비율입니다.
+          </li>
+          <li>
+            <strong>외계행성</strong>은 태양계 행성과 같은 케플러 방정식으로 움직입니다. 궤도 기울기는 지구에서 본 하늘
+            기준이라 통과 행성은 지구 쪽에서 보면 옆으로 누워 있고, 하늘에서 궤도가 향한 방향(승교점 경도)은 알 수 없어 한
+            방향으로 그렸습니다. 통과 시각이 알려진 행성은 그 시각을 기준으로 위치를 계산합니다.
           </li>
           <li>
             <strong>우리 은하</strong>는 실제 스케일에서만 보이는 개략도입니다. 태양에서 1,500광년 넘게 멀어지면 천구의

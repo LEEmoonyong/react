@@ -97,6 +97,27 @@ export function searchGalaxy(query) {
   return hit ? ['milkyway'] : []
 }
 
+/**
+ * 외계행성 검색: 화면 이름("트라피스트-1 e")·목록 이름("TRAPPIST-1 e")·주인 별 이름으로 찾는다.
+ * @param {{key:string, name:string, archiveName:string}[]} planets
+ */
+export function searchPlanets(query, planets) {
+  const q = normalize(query)
+  if (!q || !planets) return []
+  const scored = []
+  planets.forEach((planet, order) => {
+    const name = normalize(planet.name)
+    const archive = normalize(planet.archiveName)
+    let score = null
+    if (name === q || archive === q) score = 0
+    else if (name.startsWith(q) || archive.startsWith(q)) score = 1
+    else if (name.includes(q) || archive.includes(q)) score = 2
+    else if (isChosungOnly(q) && toChosung(name).startsWith(q)) score = 3
+    if (score !== null) scored.push({ key: planet.key, score, order })
+  })
+  return scored.sort((a, b) => a.score - b.score || a.order - b.order).map((item) => item.key)
+}
+
 export function searchStars(query, stars) {
   const q = normalize(query)
   if (!q || !stars) return []

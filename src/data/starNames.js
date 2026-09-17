@@ -7,6 +7,8 @@ export const STAR_NAMES_KO = {
   Toliman: '알파 센타우리 B',
   "Barnard's Star": '바너드별',
   'Wolf 359': '울프 359',
+  'TRAPPIST-1': '트라피스트-1',
+  "Teegarden's Star": '티가든 별',
   'Lalande 21185': '랄랑드 21185',
   Sirius: '시리우스',
   'Ross 154': '로스 154',

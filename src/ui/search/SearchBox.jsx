@@ -4,7 +4,8 @@ import { KIND_LABEL } from '../../data/bodyInfo.js'
 import { useSimStore } from '../../store/useSimStore.js'
 import { useNearbyStars } from '../../sim/nearbyStars.js'
 import { focusBody } from '../focusBody.js'
-import { searchBodies, searchGalaxy, searchStars } from './searchBodies.js'
+import { planetDisplayName } from '../../sim/exoplanetScene.js'
+import { searchBodies, searchGalaxy, searchPlanets, searchStars } from './searchBodies.js'
 
 const MAX_RESULTS = 8
 
@@ -19,10 +20,12 @@ export default function SearchBox() {
     input.current?.focus()
   }, [])
 
-  const { stars, byKey } = useNearbyStars()
+  const { stars, byKey, systems, planetByKey, systemById, systemByStarKey } = useNearbyStars()
   // 태양계 천체를 먼저, 남는 자리에 근처 항성
   const bodyResults = searchBodies(query)
-  const results = [...bodyResults, ...searchGalaxy(query), ...searchStars(query, stars)].slice(0, MAX_RESULTS)
+  const planets = systems.flatMap((system) => system.planets.map((planet) => ({ ...planet, name: planetDisplayName(planet) })))
+  // 별 이름으로 찾으면 별이 먼저, 그다음 그 별의 행성
+  const results = [...bodyResults, ...searchGalaxy(query), ...searchStars(query, stars), ...searchPlanets(query, planets)].slice(0, MAX_RESULTS)
   const close = () => setSearchOpen(false)
   const choose = (id) => {
     focusBody(id)
@@ -35,7 +38,7 @@ export default function SearchBox() {
         ref={input}
         type="search"
         value={query}
-        placeholder="천체·별 이름 (예: 지구, ㅁㅅ, 시리우스)"
+        placeholder="천체·별·외계행성 (예: 지구, ㅁㅅ, 시리우스, 트라피스트)"
         aria-label="천체 검색"
         aria-controls="search-results"
         onChange={(event) => {
@@ -64,13 +67,17 @@ export default function SearchBox() {
         {results.map((id, i) => {
           const body = BODIES[id]
           const galaxy = id === 'milkyway'
-          const star = body || galaxy ? null : byKey.get(id)
-          const color = body?.color ?? (galaxy ? '#c9b8ff' : '#ffe7b0')
+          const planet = planetByKey.get(id)
+          const planetHost = planet && byKey.get(systemById.get(planet.systemId)?.starKey)
+          const star = body || galaxy || planet ? null : byKey.get(id)
+          const color = body?.color ?? (galaxy ? '#c9b8ff' : planet ? '#9fe0b0' : '#ffe7b0')
           const detail = body
             ? `${KIND_LABEL[body.kind]}${body.parent ? ` · ${BODIES[body.parent].name}` : ''}`
             : galaxy
               ? '은하 · 중심까지 2만 6,600광년'
-              : `별 · ${(star.distanceAU / 63_241.077).toFixed(1)}광년`
+              : planet
+                ? `외계행성 · ${(planetHost.distanceAU / 63_241.077).toFixed(1)}광년`
+                : `별 · ${(star.distanceAU / 63_241.077).toFixed(1)}광년${systemByStarKey.has(id) ? ` · 행성 ${systemByStarKey.get(id).planets.length}개` : ''}`
           return (
             <li key={id}>
               <button
@@ -82,7 +89,7 @@ export default function SearchBox() {
                 onPointerEnter={() => setActive(i)}
               >
                 <span className="body-dot" style={{ background: color }} />
-                {body?.name ?? (galaxy ? '우리 은하' : star.name)}
+                {body?.name ?? (galaxy ? '우리 은하' : planet ? planetDisplayName(planet) : star.name)}
                 <small>{detail}</small>
               </button>
             </li>

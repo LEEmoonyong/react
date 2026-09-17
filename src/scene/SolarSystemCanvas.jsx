@@ -17,6 +17,7 @@ import LabelProjector from './labels/LabelProjector.jsx'
 import SkyDome from './sky/SkyDome.jsx'
 import DistanceRings from './space/DistanceRings.jsx'
 import EclipticGrid from './space/EclipticGrid.jsx'
+import ExoplanetSystems from './space/ExoplanetSystems.jsx'
 import Galaxy from './space/Galaxy.jsx'
 import NearbyStars from './space/NearbyStars.jsx'
 import SmallBodyField from './space/SmallBodyField.jsx'
@@ -26,6 +27,7 @@ export default function SolarSystemCanvas() {
   // 지표면 관측 중에는 태양계 3D 장면 대신 관측지에서 본 하늘을 그린다
   const ground = useSimStore((state) => state.cameraMode === 'ground')
   const showNearbyStars = useSimStore((state) => state.showNearbyStars)
+  const showExoplanets = useSimStore((state) => state.showExoplanets)
   const showGalaxy = useSimStore((state) => state.showGalaxy && state.scaleMode === 'real')
   // 고해상도 화면에서 프레임이 떨어지면 픽셀 비율을 1로 낮추고, 여유가 생기면 되돌린다
   const maxDpr = typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, 2)
@@ -67,6 +69,7 @@ export default function SolarSystemCanvas() {
           <SmallBodyField />
           {showGalaxy && <Galaxy />}
           {showNearbyStars && <NearbyStars />}
+          {showNearbyStars && showExoplanets && <ExoplanetSystems />}
           <SolarSystem />
           <LabelProjector />
         </>

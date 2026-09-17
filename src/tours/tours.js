@@ -16,6 +16,7 @@ import { getNearbyStars } from '../sim/nearbyStars.js'
 //   select             정보 패널에 보여 줄 천체 id, null이면 닫기
 //   overlay            교육용 오버레이, null이면 끄기
 
+const HOUR = 3_600
 const DAY = 86_400
 
 const yearOf = (jdUT) => jdToCalendar(jdUT).year
@@ -349,6 +350,76 @@ TOURS.push({
       // 태양 뒤(은하 반중심 쪽)에서 태양 너머 은하 중심 방향을 본다
       camera: { id: 'sun', view: { direction: galactic(180, -3), distance: 40 } },
       select: GALAXY_KEY,
+    },
+  ],
+})
+
+// 외계행성 투어에 쓰는 별·행성 key (public/data/exoplanets.json, nearby-stars.json)
+const PROXIMA = 'star:70666'
+const PEGASI_51 = 'star:112997'
+const TRAPPIST_1 = 'star:x-trappist-1'
+
+TOURS.push({
+  id: 'exoplanets',
+  title: '다른 별의 행성들',
+  summary: '가장 가까운 외계행성부터 일곱 행성의 트라피스트-1까지',
+  steps: [
+    {
+      title: '가장 가까운 외계행성, 프록시마 b',
+      text: '태양에서 가장 가까운 별 프록시마 센타우리(4.2광년) 둘레에도 행성이 있습니다. 프록시마 b는 11.2일마다 별을 돌고, 지구보다 조금 무겁습니다.\n\n어두운 적색왜성이라 별에 아주 가까워도(0.05 AU) 생명 가능 지대(초록 띠) 안에 들어갑니다. 2016년 별이 흔들리는 것을 재어 찾았어요.',
+      time: { at: (now) => now, rate: DAY },
+      display: {
+        ...BASE_DISPLAY,
+        scaleMode: 'real',
+        showNearbyStars: true,
+        showExoplanets: true,
+        showHeliosphere: false,
+        showSpacecraftPaths: false,
+        showAsteroidBelt: false,
+        showKuiperBelt: false,
+        showGrid: false,
+        showAxes: false,
+      },
+      camera: { id: PROXIMA, view: { from: 'north', distance: 0.25 } },
+      select: 'planet:proxima-cen:b',
+      overlay: null,
+    },
+    {
+      title: '처음 찾은 뜨거운 목성, 페가수스자리 51 b',
+      text: '페가수스자리 51 b는 1995년 처음 찾은, 태양 같은 별의 외계행성입니다. 목성만 한 행성이 수성보다 훨씬 가까이에서 4.2일에 한 바퀴 돌아요.\n\n이런 \'뜨거운 목성\'은 예상 밖이라 행성이 만들어지는 이론을 바꾸었고, 발견자들은 2019년 노벨 물리학상을 받았습니다. 시간은 1초에 하루씩 흐릅니다.',
+      time: { rate: DAY },
+      camera: { id: PEGASI_51, view: { from: 'north', distance: 0.22 } },
+      select: 'planet:51-peg:b',
+    },
+    {
+      title: '일곱 행성, 트라피스트-1',
+      text: '40광년 떨어진 트라피스트-1에는 지구만 한 행성 일곱 개가 있습니다. 모두 수성 궤도보다 훨씬 안쪽에 모여 1.5일~19일마다 돕니다.\n\n별이 태양보다 2,000배 가까이 어두워서 e·f·g 세 행성이 생명 가능 지대에 들어갑니다. 궤도선 색은 행성 크기에 따른 종류를 나타내요.',
+      time: { rate: 6 * HOUR },
+      camera: { id: TRAPPIST_1, view: { from: 'north', distance: 0.16 } },
+      select: TRAPPIST_1,
+    },
+    {
+      title: '지구에서 보면 옆으로 누운 궤도',
+      text: '이번에는 지구 쪽에서 트라피스트-1을 보았습니다. 궤도들이 한 줄로 누워 있지요.\n\n그래서 행성이 차례로 별 앞을 지나가며 별빛을 조금씩 가립니다. 이 \'통과\'로 일곱 행성을 모두 찾았고, 공전 주기와 크기를 알아냈습니다.',
+      time: { rate: HOUR },
+      camera: {
+        id: TRAPPIST_1,
+        // 트라피스트-1에서 태양 쪽으로 조금 떨어져 별을 본다
+        view: () => {
+          const star = getNearbyStars().byKey.get(TRAPPIST_1)
+          if (!star) return { from: 'north', distance: 0.16 }
+          const p = eclipticToScene(star.position)
+          const length = Math.hypot(p.x, p.y, p.z)
+          return { direction: [-p.x / length, -p.y / length, -p.z / length], distance: 0.14 }
+        },
+      },
+    },
+    {
+      title: '생명 가능 지대의 트라피스트-1 e',
+      text: '생명 가능 지대 한가운데 있는 트라피스트-1 e입니다. 크기와 질량이 지구와 비슷하고 6.1일마다 한 바퀴 돌아요.\n\n정보 패널의 \'케플러 제3법칙으로 주기 확인\'을 열면, 별 질량과 궤도 크기로 계산한 주기가 관측값과 맞는 것을 볼 수 있습니다. 태양계 행성과 같은 법칙입니다.',
+      time: { rate: 6 * HOUR },
+      camera: { id: 'planet:trappist-1:e' },
+      select: 'planet:trappist-1:e',
     },
   ],
 })

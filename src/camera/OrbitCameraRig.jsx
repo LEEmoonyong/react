@@ -3,7 +3,9 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { Vector3 } from 'three'
 import { BODIES } from '../data/bodies.js'
-import { isStarKey, starSceneRadius, starScenePosition } from '../sim/nearbyStars.js'
+import { getNearbyStars, isPlanetKey, isStarKey, starSceneRadius, starScenePosition } from '../sim/nearbyStars.js'
+import { planetSceneRadius, planetScenePosition, systemSceneExtent } from '../sim/exoplanetScene.js'
+import { simClock } from '../sim/simClock.js'
 import { galacticDirectionScene, galaxySceneRadius, galaxyScenePosition, isGalaxyKey } from '../sim/galaxyScene.js'
 import { isPressed } from '../input/keyboard.js'
 import { bodyPositions } from '../sim/bodyPositions.js'
@@ -21,6 +23,7 @@ const ZOOM_KEY_RATE = 1.5 // 거리 비율/초
 const BOOST = 3
 
 const ORIGIN = new Vector3()
+const planetScratch = {}
 // 천체 또는 근처 항성('star:ID')의 씬 위치
 const bodyPosition = (id, out) => {
   const { scaleMode } = useSimStore.getState()
@@ -31,7 +34,9 @@ const bodyPosition = (id, out) => {
         ? starScenePosition(id, scaleMode)
         : isGalaxyKey(id)
           ? galaxyScenePosition(scaleMode)
-          : bodyPositions.get(id)
+          : isPlanetKey(id)
+            ? planetScenePosition(id, scaleMode, simClock.jdTT, planetScratch)
+            : bodyPositions.get(id)
   return p ? out.set(p.x, p.y, p.z) : out.set(0, 0, 0)
 }
 
@@ -128,8 +133,15 @@ export default function OrbitCameraRig() {
       extent = body.rings ? (radius * body.rings.outerKm) / body.radiusKm : radius
     } else if (isGalaxyKey(id)) {
       extent = galaxySceneRadius(mode) * 0.5 // 도착 거리(4배)에서 은하 원반이 화면을 거의 채운다
+    } else if (isPlanetKey(id)) {
+      // 행성과 주인 별이 함께 보이도록 행성–별 거리의 일부를 기준으로 한다
+      const planet = getNearbyStars().planetByKey.get(id)
+      extent = planet ? Math.max(planetSceneRadius(planet, mode) * 8, systemSceneExtent({ planets: [planet] }, mode) * 0.75) : 1
     } else {
-      extent = starSceneRadius(id, mode) * STAR_VIEW_FACTOR
+      // 행성이 있는 별은 행성계 전체가 보이게 (빛 번짐 대신 행성 궤도 크기를 기준으로)
+      const system = getNearbyStars().systemByStarKey.get(id)
+      const starRadius = starSceneRadius(id, mode)
+      extent = system ? Math.max(starRadius * 3, systemSceneExtent(system, mode) * 0.45) : starRadius * STAR_VIEW_FACTOR
     }
     const endDistance = view?.distance ?? (view?.distanceFactor ? extent * view.distanceFactor : arrivalDistance(extent))
     const startDirection = startPosition.clone().sub(startTarget)

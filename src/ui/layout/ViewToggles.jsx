@@ -34,6 +34,7 @@ export default function ViewToggles() {
     ['탐사선 궤적', state.showSpacecraftPaths, state.toggleSpacecraftPaths],
     ['태양권 경계', state.showHeliosphere, state.toggleHeliosphere],
     ['근처 항성 (3D)', state.showNearbyStars, state.toggleNearbyStars],
+    ['외계행성계', state.showExoplanets, state.toggleExoplanets],
     [state.scaleMode === 'real' ? '우리 은하 (3D)' : '우리 은하 (실제 크기에서)', state.showGalaxy, state.toggleGalaxy],
   ]
 

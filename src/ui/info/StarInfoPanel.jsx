@@ -1,3 +1,4 @@
+import { habitableZoneStatus, planetKind } from '../../astro/exoplanets.js'
 import { galacticLonLat } from '../../astro/galaxy.js'
 import { LIGHT_YEAR_AU, SUN_ABSOLUTE_MAGNITUDE, apparentMagnitude, raDecOf, spectralClassName } from '../../astro/stars.js'
 import constellationData from '../../data/sky/constellations.json'
@@ -22,7 +23,8 @@ function Row({ label, children }) {
 const magnitudeText = (mag) => `${mag.toFixed(2)}등급`
 
 export default function StarInfoPanel({ starKey }) {
-  const { byKey } = useNearbyStars()
+  const { byKey, systemByStarKey } = useNearbyStars()
+  const system = systemByStarKey.get(starKey)
   const star = byKey.get(starKey)
   const followId = useSimStore((state) => state.followId)
   const { goto, setFollowId, clearSelection } = useSimStore.getState()
@@ -73,12 +75,40 @@ export default function StarInfoPanel({ starKey }) {
           <Row label="태양까지">{`${lightYears.toFixed(2)}광년 (${formatKoreanNumber(star.distanceAU)} AU)`}</Row>
           <Row label="분광형">{star.spect ? `${star.spect} — ${spectralClassName(star.spect)}` : null}</Row>
           <Row label="밝기 (태양 = 1)">{star.lum ? (star.lum < 0.01 ? star.lum.toExponential(1) : star.lum.toPrecision(3)) : null}</Row>
-          <Row label="지구에서 본 등급">{magnitudeText(star.mag)}</Row>
+          <Row label="지구에서 본 등급">{star.mag === null ? null : magnitudeText(star.mag)}</Row>
           <Row label="절대 등급">{`${magnitudeText(star.absmag)} (태양 ${SUN_ABSOLUTE_MAGNITUDE}등급)`}</Row>
           <Row label="은하 좌표">{`은경 ${galactic.l.toFixed(1)}° · 은위 ${galactic.b.toFixed(1)}°`}</Row>
           <Row label="다른 이름">{english.join(' · ') || null}</Row>
         </dl>
       </section>
+
+      {system && (
+        <section>
+          <h3>행성계 · 행성 {system.planets.length}개</h3>
+          <ul className="planet-list">
+            {system.planets.map((planet) => {
+              const zone = habitableZoneStatus(planet.aAU, system.habitableZone)
+              return (
+                <li key={planet.key}>
+                  <button type="button" onClick={() => goto(planet.key)}>
+                    <span className="body-dot" style={{ background: planetKind(planet.radiusEarth).color }} />
+                    {planet.letter}
+                    <small>
+                      {planet.periodDays < 10 ? planet.periodDays.toFixed(2) : Math.round(planet.periodDays).toLocaleString()}일 ·{' '}
+                      {planet.aAU.toPrecision(2)} AU{zone === 'inside' ? ' · 생명 가능 지대' : ''}
+                    </small>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          {system.habitableZone && (
+            <p className="info-note-muted">
+              초록 띠는 생명 가능 지대({system.habitableZone.inner.toPrecision(2)}–{system.habitableZone.outer.toPrecision(2)} AU)입니다.
+            </p>
+          )}
+        </section>
+      )}
 
       <section>
         <h3>이 별에서 본 태양</h3>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BODY_IDS } from '../../../data/bodies.js'
-import { searchBodies, searchGalaxy, searchStars, toChosung } from '../searchBodies.js'
+import { searchBodies, searchGalaxy, searchPlanets, searchStars, toChosung } from '../searchBodies.js'
 
 describe('toChosung', () => {
   it('한글은 초성으로, 나머지는 그대로', () => {
@@ -78,5 +78,18 @@ describe('searchGalaxy', () => {
     }
     expect(searchGalaxy('지구')).toEqual([])
     expect(searchGalaxy('')).toEqual([])
+  })
+})
+
+describe('searchPlanets', () => {
+  const planets = [
+    { key: 'planet:trappist-1:e', name: '트라피스트-1 e', archiveName: 'TRAPPIST-1 e' },
+    { key: 'planet:proxima-cen:b', name: '프록시마 센타우리 b', archiveName: 'Proxima Cen b' },
+  ]
+  it('한국어·목록 이름·초성으로 찾는다', () => {
+    expect(searchPlanets('트라피스트', planets)).toEqual(['planet:trappist-1:e'])
+    expect(searchPlanets('proxima cen b', planets)).toEqual(['planet:proxima-cen:b'])
+    expect(searchPlanets('ㅍㄹㅅ', planets)).toEqual(['planet:proxima-cen:b'])
+    expect(searchPlanets('', planets)).toEqual([])
   })
 })

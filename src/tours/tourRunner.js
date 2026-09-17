@@ -49,6 +49,7 @@ const RESTORE_KEYS = [
   'showNearbyStars',
   'showGalaxy',
   'showGalacticGrid',
+  'showExoplanets',
 ]
 
 export function snapshotDisplay(state) {
