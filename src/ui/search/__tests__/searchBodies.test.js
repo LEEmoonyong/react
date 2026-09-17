@@ -41,6 +41,13 @@ describe('searchBodies', () => {
     expect(searchBodies('소행성')).toEqual(['vesta', 'pallas', 'eros', 'bennu'])
   })
 
+  it('탐사선을 찾는다', () => {
+    expect(searchBodies('보이저')).toEqual(['voyager1', 'voyager2'])
+    expect(searchBodies('ㅂㅇㅈ')).toEqual(['voyager1', 'voyager2'])
+    expect(searchBodies('new hor')).toEqual(['newHorizons'])
+    expect(searchBodies('탐사선')).toEqual(['voyager1', 'voyager2', 'newHorizons', 'pioneer10', 'pioneer11'])
+  })
+
   it('맞는 것이 없으면 빈 목록', () => {
     expect(searchBodies('안드로메다')).toEqual([])
   })

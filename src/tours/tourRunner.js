@@ -42,6 +42,8 @@ const RESTORE_KEYS = [
   'showAsteroidBelt',
   'showNearEarth',
   'showKuiperBelt',
+  'showSpacecraftPaths',
+  'showHeliosphere',
 ]
 
 export function snapshotDisplay(state) {

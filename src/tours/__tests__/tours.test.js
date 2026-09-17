@@ -101,6 +101,18 @@ describe('투어 내용이 천문 사실과 맞는다', () => {
     expect(simClock.jdUT - fullJd).toBeGreaterThan(13)
   })
 
+  it('보이저 2호 투어: 근접 통과 단계마다 탐사선이 그 행성 곁에 있다', async () => {
+    const { spacecraftPosition } = await import('../../astro/spacecraft.js')
+    const { heliocentricPosition } = await import('../../astro/ephemeris.js')
+    for (const step of stepsOf('voyager2').filter((s) => ['jupiter', 'saturn', 'uranus', 'neptune'].includes(s.camera?.id))) {
+      apply(step)
+      const t = utToTT(simClock.jdUT)
+      const craft = spacecraftPosition('voyager2', t)
+      const planet = heliocentricPosition(step.camera.id, t)
+      expect(Math.hypot(craft.x - planet.x, craft.y - planet.y, craft.z - planet.z)).toBeLessThan(0.02)
+    }
+  })
+
   it('달 투어는 정보 패널에 달을 연다', () => {
     applyTourStep(stepsOf('moon-phases')[0], { nowJdUT: NOW })
     expect(useSimStore.getState().selectedId).toBe('moon')

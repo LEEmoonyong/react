@@ -24,6 +24,11 @@ export default function ViewToggles() {
     ['카이퍼 벨트', state.showKuiperBelt, state.toggleKuiperBelt, '#7fb4e6'],
   ]
 
+  const outer = [
+    ['탐사선 궤적', state.showSpacecraftPaths, state.toggleSpacecraftPaths],
+    ['태양권 경계', state.showHeliosphere, state.toggleHeliosphere],
+  ]
+
   return (
     <div className={`view-toggles ${open ? 'is-open' : ''}`}>
       <button
@@ -84,6 +89,21 @@ export default function ViewToggles() {
             onPointerUp={blurOnPointerUp}
           >
             <span className="toggle-light" style={on ? { background: color, boxShadow: `0 0 6px ${color}` } : undefined} />
+            <span className="toggle-label">{label}</span>
+          </button>
+        ))}
+        <span className="toggle-group-title">외태양계</span>
+        {outer.map(([label, on, toggle]) => (
+          <button
+            key={label}
+            type="button"
+            role="switch"
+            aria-checked={on}
+            className={`toggle ${on ? 'is-on' : ''}`}
+            onClick={toggle}
+            onPointerUp={blurOnPointerUp}
+          >
+            <span className="toggle-light" aria-hidden="true" />
             <span className="toggle-label">{label}</span>
           </button>
         ))}

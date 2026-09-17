@@ -5,6 +5,8 @@
 // 거리·공전 속도·공전 주기·자전 주기·자전축 기울기는 궤도·자전 계산에서 바로 구하므로 여기 두지 않는다.
 // null은 정밀한 값이 알려지지 않았거나 의미가 없는 항목이다.
 
+import { MISSIONS } from './space/missions.js'
+
 export const KIND_LABEL = {
   star: '항성',
   planet: '행성',
@@ -13,6 +15,7 @@ export const KIND_LABEL = {
   asteroid: '소행성',
   comet: '혜성',
   interstellar: '성간 천체',
+  spacecraft: '탐사선',
 }
 
 export const BODY_INFO = {
@@ -274,4 +277,19 @@ export const BODY_INFO = {
     description:
       '태양계에서 크레이터가 가장 빽빽한 천체 중 하나입니다. 지질 활동이 거의 없어 약 40억 년 전 표면이 그대로 남아 있습니다.',
   },
+  // 탐사선은 임무 정보(space/missions.js)에서 가져온다
+  ...Object.fromEntries(
+    Object.entries(MISSIONS).map(([id, mission]) => [
+      id,
+      {
+        massKg: mission.launchMassKg,
+        densityKgM3: null,
+        gravityMS2: null,
+        escapeKmS: null,
+        meanTempC: null,
+        moons: null,
+        description: mission.description,
+      },
+    ]),
+  ),
 }

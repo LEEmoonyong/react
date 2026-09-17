@@ -7,6 +7,7 @@ const DWARF_ORBIT_COLOR = '#c98544'
 const MOON_ORBIT_COLOR = '#8f9aa8'
 const ASTEROID_ORBIT_COLOR = '#a39377'
 const COMET_ORBIT_COLOR = '#5fc1c9'
+const SPACECRAFT_COLOR = '#f2d479'
 
 export const BODIES = {
   sun: { name: '태양', kind: 'star', radiusKm: 695_700, color: '#ffd27a', texture: 'sun.webp' },
@@ -104,6 +105,13 @@ export const BODIES = {
     tail: true,
   },
   oumuamua: { name: 'ʻ오우무아무아', kind: 'interstellar', radiusKm: 0.1, color: '#b0775a', orbitColor: '#e0a060' },
+  // 탐사선: JPL Horizons 궤적 (scripts/fetch-spacecraft.mjs). radiusKm은 충돌·라벨 계산용 크기,
+  // viewRadiusKm은 자동 비행이 도착했을 때 보여 줄 모형 크기(실제보다 크게 그린다)
+  voyager1: { name: '보이저 1호', kind: 'spacecraft', radiusKm: 0.004, viewRadiusKm: 2500, color: SPACECRAFT_COLOR, pathColor: '#f2d479' },
+  voyager2: { name: '보이저 2호', kind: 'spacecraft', radiusKm: 0.004, viewRadiusKm: 2500, color: SPACECRAFT_COLOR, pathColor: '#9fd3ff' },
+  newHorizons: { name: '뉴호라이즌스', kind: 'spacecraft', radiusKm: 0.002, viewRadiusKm: 2500, color: SPACECRAFT_COLOR, pathColor: '#b8f28a' },
+  pioneer10: { name: '파이어니어 10호', kind: 'spacecraft', radiusKm: 0.002, viewRadiusKm: 2500, color: SPACECRAFT_COLOR, pathColor: '#f2a38a' },
+  pioneer11: { name: '파이어니어 11호', kind: 'spacecraft', radiusKm: 0.002, viewRadiusKm: 2500, color: SPACECRAFT_COLOR, pathColor: '#d9a3f2' },
   // 위성: parent는 모행성. 갈릴레이 위성은 받아 둔 전구 텍스처가 없어 단색으로 둔다
   moon: {
     name: '달',
@@ -125,8 +133,11 @@ export const BODY_IDS = Object.keys(BODIES)
 /** 태양을 제외한 모든 천체 (위치를 매 프레임 계산하는 대상) */
 export const ORBITING_IDS = BODY_IDS.filter((id) => id !== 'sun')
 
-/** 태양을 직접 도는 천체 (행성·왜소행성) */
-export const HELIO_IDS = ORBITING_IDS.filter((id) => !BODIES[id].parent)
+/** 태양을 직접 도는 천체 (행성·왜소행성·소천체) */
+export const HELIO_IDS = ORBITING_IDS.filter((id) => !BODIES[id].parent && BODIES[id].kind !== 'spacecraft')
+
+/** 탐사선 (궤적 자료로 위치를 구한다) */
+export const SPACECRAFT_BODY_IDS = ORBITING_IDS.filter((id) => BODIES[id].kind === 'spacecraft')
 
 /** 행성을 도는 위성 */
 export const MOON_IDS = ORBITING_IDS.filter((id) => BODIES[id].parent)

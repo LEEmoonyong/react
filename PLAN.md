@@ -139,6 +139,8 @@ src/
     smallBodyField.js          # 소천체 목록 위치 계산 (정점 셰이더의 기준 구현)
     orbitSamples.js            # 궤도선 점: 타원은 이심근점이각, 쌍곡선은 일정 거리까지
     cometTail.js               # 혜성 이온·먼지 꼬리 모양
+    spacecraft.js              # 탐사선 궤적 보간(위치·속도·활동 기간)
+    heliosphere.js             # 태양권 경계 개략도 모양
     rotation.js                # 자전축·본초자오선 방향, 자전 속도, 자전축 기울기(궤도면 기준)
     frames.js                  # 적도 ⇄ 황도, raDecToVector, toSpherical, eclipticToScene
     derived.js                 # vis-viva 속도, 공전 주기, 근일점·원일점, 진근점이각, 빛 도달 시간
@@ -169,6 +171,7 @@ src/
     bodyOrientations.js        # 프레임마다 갱신되는 천체 방향(쿼터니언)
     scale.js                   # toScene(), sceneMoonOffset(), 스케일 모드
     scenePositions.js          # 모든 천체의 씬 좌표 계산(위성 = 모행성 + 압축한 오프셋)
+    spacecraftScene.js         # 교육용 스케일에서 행성 근접 통과 탐사선 위치 보정
   store/
     useSimStore.js             # 선택, 카메라 모드, 토글, 설정
   scene/
@@ -180,6 +183,9 @@ src/
     overlays/                  # 교육용 오버레이: 역행 시선·하늘 원·자취 (sightline.js는 순수 계산)
     space/SmallBodyField.jsx   # 소천체 3.7만 개 점 (GPU 케플러 전파, shaders/smallBodies.*.glsl)
     bodies/CometTails.jsx      # 혜성 꼬리
+    bodies/SpacecraftBody.jsx  # 탐사선 모형 (안테나가 지구를 향함)
+    space/SpacecraftPaths.jsx  # 탐사선 궤적선
+    space/Heliosphere.jsx      # 태양권 경계 개략도
     orbits/  OrbitPath.jsx     # 접촉 궤도선(위성은 모행성 중심), 꼬리 페이드(정점 색), 선택·호버 강조
     sky/     SkyDome.jsx  StarField.jsx  ConstellationLines.jsx(이름 포함)
              MilkyWay.jsx  CelestialLines.jsx(황도선·천구 적도)  skyMath.js
@@ -223,9 +229,10 @@ src/
       format.js                # 한국어 숫자·거리·시간 표시
     LoadingOverlay.jsx  Credits.jsx
   tours/
-    tours.js                   # 가이드 투어 3개 (계절, 화성 역행, 달의 위상)
+    tours.js                   # 가이드 투어 4개 (계절, 화성 역행, 달의 위상, 보이저 2호)
     tourRunner.js              # 투어 단계 적용 (표시 → 시간 → 오버레이·선택 → 카메라)
   data/bodyInfo.js             # 질량·밀도·중력·기온·위성·설명 (NASA Fact Sheet)
+  data/space/                  # 탐사선 궤적(JSON)과 임무 사건(missions.js)
 public/
   textures/  fonts/            # Pretendard, DSEG7
   data/small-bodies.json       # 소천체 목록 (번들에 넣지 않고 실행 중에 불러온다)
@@ -234,6 +241,7 @@ scripts/
   fetch-sky-data.mjs             # d3-celestial에서 별·별자리 데이터 생성
   fetch-textures.mjs             # Solar System Scope 텍스처를 받아 WebP로 변환
   fetch-small-body-catalog.mjs   # SBDB 소천체 목록 → public/data/small-bodies.json
+  fetch-spacecraft.mjs           # Horizons 탐사선 궤적 → src/data/space/spacecraftTrajectories.json
 ```
 
 ---
@@ -818,7 +826,7 @@ useFrame((_, rawDt) => {                         // priority -1: 천체 갱신 �
 | 단계 | 이름 | 산출물 | 완료 기준 |
 |---|---|---|---|
 | 11 ✅ | 소천체 | SBDB 목록 37,638개(소행성대 H<14 19,993, 근지구 H<20 4,797, 목성 트로이군 H<14 4,511, 켄타우루스 1,050, 카이퍼 벨트 7,287)를 `public/data`에서 불러와 정점 셰이더로 케플러 전파, 무리별 켜기·끄기. 대표 소천체 7개(베스타·팔라스·에로스·베누·핼리 혜성·67P·ʻ오우무아무아)를 Horizons 다중 시점 요소로 추가(쌍곡선 케플러 풀이), 이심근점이각 기준 궤도선·쌍곡선 궤도선, 혜성 이온·먼지 꼬리, 정보 패널(작은 반지름 m 표시, 쌍곡선은 공전 주기 없음) | 쌍곡선 케플러 방정식·상태 벡터 왕복 테스트; Horizons 대비 대표 소천체 오차(태양에서 본 방향) 베스타 13″·팔라스 5″·에로스 12″·베누 63″·핼리 20″·67P 2″·ʻ오우무아무아 6″(근일점 전후 10일 간격 요소); 목록 분포 테스트(소행성대 99% 이상 화성–목성 궤도 사이, 트로이군 90% 이상 목성 앞뒤 30–95°, 카이퍼 벨트 90% 이상 28 AU 밖, 목록의 베스타가 5년 뒤 1° 이내). 화면: 소행성대·트로이군 두 무리·카이퍼 벨트, 1986년 핼리 혜성 꼬리, 2017년 ʻ오우무아무아 쌍곡선 궤도 확인. 점 무리를 켜고 꺼도 프레임당 CPU 시간 차이 없음(0.86 / 0.93 ms) |
-| 12 | 외태양계와 탐사선 | 보이저 1·2, 뉴호라이즌스, 파이어니어 궤적(Horizons 벡터 샘플링), 태양권 경계 개략도, 탐사선 따라가기 투어 | 발사일·행성 근접 통과 날짜에 탐사선이 해당 행성 곁에 있음 |
+| 12 ✅ | 외태양계와 탐사선 | 보이저 1·2호, 뉴호라이즌스, 파이어니어 10·11호 궤적(Horizons: 순항 1일·근접 통과 전후 1시간·최근접 5분 간격을 선형 보간 오차 기준으로 20만→1,400점, 76 KB), 클릭·검색·따라가기 가능한 탐사선 모형(안테나가 지구를 향함), 지나온 길/앞으로 갈 길 궤적선, 교육용 스케일에서 행성 근접 통과 때 탐사선을 확대된 행성 구 바깥으로 옮기는 보정, 태양권 경계 개략도(말단 충격파 88 AU·태양권계면 120 AU, 성간풍 방향으로 눌린 모양), 탐사선 정보 패널(상태·전파 도달 시간·속도·주요 사건으로 시각 이동), 보이저 2호 그랜드 투어 | Horizons 대비 근접 통과 11건(보이저·뉴호라이즌스·파이어니어의 목성·토성·천왕성·해왕성·명왕성) 보간 위치 오차 허용값 안(대부분 300 km 이내), 행성 중심 거리 1% 이내; 발사 직후 지구 곁; 2026년 보이저 1호 태양 거리 165–175 AU·속도 약 17 km/s; 임무 사건 목록의 근접 통과 시각마다 탐사선이 그 행성 0.02 AU 안; 교육용 스케일에서 근접 통과 때 행성 구 바깥 1.2–4배 반지름, 5분 간격 이동이 끊기지 않음; 태양권 개략도가 보이저의 실제 통과 거리와 10% 이내. 화면: 투어 7단계(발사·해왕성 근접 통과 궤적·태양권계면·현재 모형) 확인, 해왕성 통과 때 전파 4시간 6분 |
 | 13 | 지표면 관측(플라네타리움) | 지구 위 위치(서울 등)에서 본 하늘, 지평선·방위, 일출·일몰, 행성 고도·방위각 | 서울의 일출·일몰 시각이 천문연구원 값과 1분 이내 |
 | 14 | 근처 항성 | HYG 카탈로그로 수십 광년 안 별의 3D 배치, floating origin, AU ↔ 광년 스케일 전환, 항성 간 자유 비행 | 태양에서 본 별자리 모양이 기존 천구와 일치; 알파 센타우리까지 비행해도 떨림 없음 |
 | 15 | 우리 은하 | 절차적 은하 모델(원반·나선팔·팽대부), 태양 위치 표시, 은하 좌표 | 은하 중심 방향이 궁수자리와 일치 |

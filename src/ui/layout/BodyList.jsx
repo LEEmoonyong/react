@@ -9,6 +9,7 @@ const GROUPS = [
   { title: '행성', kinds: ['planet'] },
   { title: '왜소행성', kinds: ['dwarf'] },
   { title: '소행성·혜성', kinds: ['asteroid', 'comet', 'interstellar'] },
+  { title: '탐사선', kinds: ['spacecraft'] },
 ]
 
 const childrenOf = (id) => BODY_IDS.filter((child) => BODIES[child].parent === id)

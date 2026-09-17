@@ -96,8 +96,8 @@ export default function OrbitCameraRig() {
     const startPosition = c.getPosition(new Vector3())
     bodyPosition(id, destination)
     const body = BODIES[id]
-    const radius = sceneRadius(body.radiusKm, mode)
-    // 고리가 있으면 고리 전체가 화면에 들어오도록 바깥 반지름을 기준으로 한다
+    // 고리가 있으면 고리 전체가, 탐사선은 크게 그린 모형이 화면에 들어오도록 한다
+    const radius = sceneRadius(body.viewRadiusKm ?? body.radiusKm, mode)
     const extent = body.rings ? (radius * body.rings.outerKm) / body.radiusKm : radius
     const endDistance = view?.distance ?? (view?.distanceFactor ? extent * view.distanceFactor : arrivalDistance(extent))
     const startDirection = startPosition.clone().sub(startTarget)

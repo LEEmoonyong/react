@@ -152,4 +152,80 @@ export const TOURS = [
   },
 ]
 
+// 보이저 2호 그랜드 투어 (사건 시각은 data/space/missions.js와 같다)
+const voyagerDisplay = {
+  ...BASE_DISPLAY,
+  showAxes: false,
+  showSpacecraftPaths: true,
+  showHeliosphere: true,
+  showAsteroidBelt: false,
+  showKuiperBelt: false,
+}
+const flybyStep = (title, text, date, planet, distance) => ({
+  title,
+  text,
+  time: { at: () => utc(...date) },
+  camera: { id: planet, view: { from: 'sun', elevationDeg: 25, distance } },
+  select: 'voyager2',
+})
+
+TOURS.push({
+  id: 'voyager2',
+  title: '보이저 2호의 그랜드 투어',
+  summary: '거대 행성 네 곳을 모두 지나 성간 공간까지 간 여정',
+  steps: [
+    {
+      title: '1977년 8월 20일 — 발사',
+      text: '보이저 2호는 1977년 8월 20일 미국 케이프커내버럴에서 발사되었습니다. 목성·토성·천왕성·해왕성이 한쪽에 모이는 약 175년 만의 배치를 이용해, 한 행성의 중력으로 다음 행성으로 방향을 바꾸는 "그랜드 투어"를 떠났습니다.\n\n노란 모형과 푸른 선이 보이저 2호와 그 궤적입니다. 밝은 부분은 지나온 길입니다.',
+      time: { at: () => utc(1977, 8, 21) },
+      display: voyagerDisplay,
+      camera: { id: 'sun', view: { from: 'north', elevationDeg: 65, distance: 70 } },
+      select: 'voyager2',
+      overlay: null,
+    },
+    flybyStep(
+      '1979년 7월 9일 — 목성',
+      '발사 2년 만에 목성에 닿았습니다. 대적점과 목성의 고리, 이오의 화산 활동을 관측했습니다.\n\n목성의 중력이 탐사선을 끌어당겼다 놓으며 속도와 방향을 바꿔 토성으로 보냈습니다(중력 도움).',
+      [1979, 7, 9, 22, 29],
+      'jupiter',
+      4,
+    ),
+    flybyStep(
+      '1981년 8월 26일 — 토성',
+      '토성의 고리와 위성들을 관측했습니다. 먼저 간 보이저 1호는 타이탄을 보려고 궤도면을 벗어났지만, 보이저 2호는 천왕성으로 가는 길을 택했습니다.',
+      [1981, 8, 26, 3, 24],
+      'saturn',
+      5,
+    ),
+    flybyStep(
+      '1986년 1월 24일 — 천왕성',
+      '지금까지 천왕성을 가까이에서 본 유일한 탐사선입니다. 새 위성 10개와 고리 2개를 찾았고, 자전축이 거의 누운 행성의 자기장을 처음 측정했습니다.',
+      [1986, 1, 24, 17, 59],
+      'uranus',
+      3,
+    ),
+    flybyStep(
+      '1989년 8월 25일 — 해왕성',
+      '해왕성의 대흑점과 초속 600 m에 이르는 바람, 위성 트리톤의 질소 간헐천을 관측했습니다. 탐사선이 지나간 가장 먼 행성입니다.\n\n교육용 스케일에서는 행성을 크게 그려서, 근접 통과하는 동안 탐사선을 행성 구 바깥으로 옮겨 보여 줍니다.',
+      [1989, 8, 25, 3, 56],
+      'neptune',
+      3,
+    ),
+    {
+      title: '2018년 11월 5일 — 성간 공간으로',
+      text: '태양에서 약 119 AU 떨어진 곳에서 태양풍이 성간 물질과 만나는 경계(태양권계면)를 지났습니다. 보라색 점선이 그 경계의 개략도입니다.\n\n보이저 1호(2012년)에 이어 두 번째로 성간 공간에 들어간 탐사선입니다.',
+      time: { at: () => utc(2018, 11, 5) },
+      camera: { id: 'sun', view: { from: 'north', elevationDeg: 35, distance: 260 } },
+    },
+    {
+      title: '지금의 보이저 2호',
+      text: '보이저 2호는 지금도 지구와 교신하고 있습니다. 오른쪽 정보 패널의 "전파 도달 시간"은 명령이 탐사선에 닿는 데 걸리는 시간입니다.\n\n탐사선에는 지구의 소리와 사진을 담은 황금 레코드가 실려 있습니다.',
+      time: { at: (now) => now },
+      // 안테나가 지구(≈ 태양 쪽)를 향하므로 옆에서 비스듬히 봐야 모형 모양이 보인다
+      camera: { id: 'voyager2', view: { from: 'sunSide', elevationDeg: 30, distanceFactor: 12 } },
+      select: 'voyager2',
+    },
+  ],
+})
+
 export const tourById = (id) => TOURS.find((tour) => tour.id === id) ?? null

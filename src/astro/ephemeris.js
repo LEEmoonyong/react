@@ -8,6 +8,7 @@ import {
 import { SMALL_BODY_ELEMENT_SETS } from '../data/smallBodyElements.js'
 import { engineHeliocentric, engineHeliocentricState } from './astronomyEngine.js'
 import { earthOffsetFromBarycenter, isMoon, moonElements, moonOffset, moonParent } from './moons.js'
+import { isSpacecraft, spacecraftActive, spacecraftPosition, spacecraftVelocity } from './spacecraft.js'
 import { propagateMeanMotion, standishElements, standishPosition } from './kepler.js'
 import { elementsFromState } from './orbitElements.js'
 import { calendarToJd, centuriesSinceJ2000 } from './time.js'
@@ -78,6 +79,7 @@ export function standishPlanetElements(id, jdTT, table = 'auto') {
 /** 천체의 태양 중심 J2000 황도 좌표, AU. 지구는 지구–달 질량중심 위치다 */
 export function heliocentricPosition(id, jdTT, out = {}) {
   if (isMoon(id)) return moonHeliocentric(id, jdTT, out)
+  if (isSpacecraft(id)) return spacecraftPosition(id, jdTT, out)
   if (isEngineEra(id, jdTT)) return engineHeliocentric(id, jdTT, out)
   if (isPlanet(id)) return standishPlanetPosition(id, jdTT, 'table2', out)
   if (id === 'pluto') return engineHeliocentric(id, jdTT, out)
@@ -114,6 +116,7 @@ function moonHeliocentric(id, jdTT, out) {
  */
 export function osculatingElements(id, jdTT) {
   if (isMoon(id)) return moonElements(id, jdTT)
+  if (isSpacecraft(id)) return elementsFromState(spacecraftPosition(id, jdTT), spacecraftVelocity(id, jdTT))
   if (isEngineEra(id, jdTT) || id === 'pluto') {
     const { position, velocity } = engineHeliocentricState(id, jdTT)
     return elementsFromState(position, velocity)
@@ -145,6 +148,9 @@ export function osculatingElements(id, jdTT) {
 export function ephemerisSource(id, jdTT) {
   if (isMoon(id)) {
     return { method: 'astronomy-engine', quality: inRange(jdTT, ENGINE_YEARS_JD) ? 'good' : 'reduced' }
+  }
+  if (isSpacecraft(id)) {
+    return { method: 'horizons-trajectory', quality: spacecraftActive(id, jdTT) ? 'good' : 'out-of-range' }
   }
   if (isEngineEra(id, jdTT)) return { method: 'astronomy-engine', quality: 'good' }
   if (id === 'pluto') return { method: 'astronomy-engine', quality: 'reduced' }

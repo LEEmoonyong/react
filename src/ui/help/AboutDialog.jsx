@@ -34,6 +34,10 @@ export default function AboutDialog() {
             궤도 요소는 JPL Horizons.
           </li>
           <li>
+            탐사선 궤적(보이저 1·2호, 뉴호라이즌스, 파이어니어 10·11호): JPL Horizons. 임무 사건: NASA/JPL 임무 자료. 태양권
+            경계는 보이저가 지난 거리와 IBEX의 성간풍 방향에 맞춘 개략도입니다.
+          </li>
+          <li>
             정밀 위치·자전·달·갈릴레이 위성: {link('https://github.com/cosinekitty/astronomy', 'Astronomy Engine')}(MIT).
           </li>
           <li>자전축 모델: IAU WGCCRE 2015 보고서. 물리량: NASA Planetary Fact Sheet, JPL 위성 물리 상수.</li>

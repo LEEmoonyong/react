@@ -24,6 +24,12 @@ export const ROTATION_MODELS = {
   halley: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 360 / (52.8 / 24) },
   churyumov: { ra0: 69.54, dec0: 64.11, W0: 114.69, Wdot: 696.543884 },
   oumuamua: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 360 / (8.67 / 24) },
+  // 탐사선은 자전 모델 대신 모형이 고이득 안테나를 지구 쪽으로 향한다 (SpacecraftBody.jsx)
+  voyager1: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 0 },
+  voyager2: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 0 },
+  newHorizons: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 0 },
+  pioneer10: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 0 },
+  pioneer11: { ...ECLIPTIC_NORTH, W0: 0, Wdot: 0 },
   // 갈릴레이 위성 — IAU WGCCRE 2015. 목성 섭동에 의한 주기항(최대 약 0.7도)은 생략했다.
   // 자전 주기가 공전 주기와 같아(조석 고정) 경도 0도가 늘 목성 쪽을 향한다.
   io: { ra0: 268.05, ra1: -0.009, dec0: 64.5, dec1: 0.003, W0: 200.39, Wdot: 203.4889538 },
