@@ -79,3 +79,25 @@ export function searchBodies(query, ids = BODY_IDS) {
   })
   return scored.sort((a, b) => a.score - b.score || a.order - b.order).map((item) => item.id)
 }
+
+/**
+ * 근처 항성 검색: 한국어 이름·초성·영어 고유 이름으로 찾는다 (이름이 따로 있는 별만).
+ * @returns {string[]} 별 key, 가까운 별부터
+ */
+export function searchStars(query, stars) {
+  const q = normalize(query)
+  if (!q || !stars) return []
+  const scored = []
+  stars.forEach((star, order) => {
+    if (!star.proper && !star.bayerFlamsteed) return
+    const name = normalize(star.name)
+    let score = null
+    if (name === q) score = 0
+    else if (name.startsWith(q)) score = 1
+    else if (name.includes(q)) score = 2
+    else if (isChosungOnly(q) && toChosung(name).startsWith(q)) score = 3
+    else if (star.proper && normalize(star.proper).startsWith(q)) score = 4
+    if (score !== null) scored.push({ key: star.key, score, order })
+  })
+  return scored.sort((a, b) => a.score - b.score || a.order - b.order).map((item) => item.key)
+}

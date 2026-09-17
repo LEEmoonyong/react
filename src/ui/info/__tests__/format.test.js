@@ -4,6 +4,7 @@ import {
   formatDistanceAU,
   formatDurationSeconds,
   formatKoreanNumber,
+  formatLongDistance,
   formatPeriodDays,
   formatRadiusKm,
   formatRotationHours,
@@ -59,5 +60,14 @@ describe('formatRadiusKm', () => {
     expect(formatRadiusKm(8.4)).toBe('8.4 km')
     expect(formatRadiusKm(5.5)).toBe('5.5 km')
     expect(formatRadiusKm(0.245)).toBe('245 m')
+  })
+})
+
+describe('formatLongDistance', () => {
+  it('거리에 맞춰 km, AU, 광년을 고른다', () => {
+    expect(formatLongDistance(0.0001)).toBe('14,960 km')
+    expect(formatLongDistance(5.2)).toBe('5.2000 AU (7억 7,791만 km)')
+    expect(formatLongDistance(276_000)).toBe('4.36광년 (276,000 AU)')
+    expect(formatLongDistance(63_241.077 * 25)).toBe('25.0광년 (1,581,027 AU)')
   })
 })

@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { BODIES } from '../../data/bodies.js'
 import { KIND_LABEL } from '../../data/bodyInfo.js'
 import { useSimStore } from '../../store/useSimStore.js'
+import { useNearbyStars } from '../../sim/nearbyStars.js'
 import { focusBody } from '../focusBody.js'
-import { searchBodies } from './searchBodies.js'
+import { searchBodies, searchStars } from './searchBodies.js'
 
 const MAX_RESULTS = 8
 
@@ -18,7 +19,10 @@ export default function SearchBox() {
     input.current?.focus()
   }, [])
 
-  const results = searchBodies(query).slice(0, MAX_RESULTS)
+  const { stars, byKey } = useNearbyStars()
+  // 태양계 천체를 먼저, 남는 자리에 근처 항성
+  const bodyResults = searchBodies(query)
+  const results = [...bodyResults, ...searchStars(query, stars)].slice(0, MAX_RESULTS)
   const close = () => setSearchOpen(false)
   const choose = (id) => {
     focusBody(id)
@@ -31,7 +35,7 @@ export default function SearchBox() {
         ref={input}
         type="search"
         value={query}
-        placeholder="천체 이름 (예: 지구, ㅁㅅ, jupiter, 위성)"
+        placeholder="천체·별 이름 (예: 지구, ㅁㅅ, 시리우스)"
         aria-label="천체 검색"
         aria-controls="search-results"
         onChange={(event) => {
@@ -59,6 +63,11 @@ export default function SearchBox() {
         {results.length === 0 && <li className="search-empty">찾는 천체가 없습니다</li>}
         {results.map((id, i) => {
           const body = BODIES[id]
+          const star = body ? null : byKey.get(id)
+          const color = body?.color ?? '#ffe7b0'
+          const detail = body
+            ? `${KIND_LABEL[body.kind]}${body.parent ? ` · ${BODIES[body.parent].name}` : ''}`
+            : `별 · ${(star.distanceAU / 63_241.077).toFixed(1)}광년`
           return (
             <li key={id}>
               <button
@@ -69,12 +78,9 @@ export default function SearchBox() {
                 onClick={() => choose(id)}
                 onPointerEnter={() => setActive(i)}
               >
-                <span className="body-dot" style={{ background: body.color }} />
-                {body.name}
-                <small>
-                  {KIND_LABEL[body.kind]}
-                  {body.parent && ` · ${BODIES[body.parent].name}`}
-                </small>
+                <span className="body-dot" style={{ background: color }} />
+                {body?.name ?? star.name}
+                <small>{detail}</small>
               </button>
             </li>
           )

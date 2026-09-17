@@ -6,6 +6,7 @@ import { isPressed } from '../input/keyboard.js'
 import { pickAtScreenPoint, projectedRadiusPx } from '../scene/labels/labelLayout.js'
 import { useSimStore } from '../store/useSimStore.js'
 import { flightState, publishFlight, publishFlightThrottled } from './flightState.js'
+import { starSpheres } from '../sim/nearbyStars.js'
 import { sceneSpheres } from './sceneSpheres.js'
 
 // 자유 비행: WASD·방향키 이동, Space/Shift(또는 C) 상승·하강, 마우스 시점, 휠 속도, X 부스트.
@@ -193,7 +194,11 @@ export default function FreeFlyControls() {
       axisValue(pressed, ['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']), // 카메라 앞쪽은 -Z
     )
     if (move.lengthSq() > 0) move.normalize()
-    const nearest = nearestSurface(camera.position, spheres)
+    // 근처 항성도 속도·충돌 계산에 넣는다 (별 사이를 날 때 가까운 별에서 느려지도록)
+    const stars = state.showNearbyStars ? starSpheres(state.scaleMode) : []
+    const nearestBody = nearestSurface(camera.position, spheres)
+    const nearestStar = stars.length ? nearestSurface(camera.position, stars) : null
+    const nearest = nearestStar && nearestStar.surfaceDistance < nearestBody.surfaceDistance ? nearestStar : nearestBody
     const speed = flightSpeed(nearest.surfaceDistance, state.speedLevel, isPressed('KeyX') ? BOOST : 1)
     desired.copy(move).applyQuaternion(camera.quaternion).multiplyScalar(speed)
     velocity.current.lerp(desired, smoothingFactor(ACCELERATION, dt))
@@ -201,6 +206,7 @@ export default function FreeFlyControls() {
 
     // 4) 천체 표면 관통 방지
     resolveCollision(camera.position, velocity.current, spheres)
+    if (nearestStar) resolveCollision(camera.position, velocity.current, stars)
 
     flightState.referenceId = referenceId
     flightState.nearestId = nearest.id

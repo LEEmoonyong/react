@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { Vector3 } from 'three'
 import { BODIES } from '../data/bodies.js'
+import { isStarKey, starSceneRadius, starScenePosition } from '../sim/nearbyStars.js'
 import { isPressed } from '../input/keyboard.js'
 import { bodyPositions } from '../sim/bodyPositions.js'
 import { DEFAULT_VIEW, sceneRadius } from '../sim/scale.js'
@@ -19,10 +20,14 @@ const ZOOM_KEY_RATE = 1.5 // 거리 비율/초
 const BOOST = 3
 
 const ORIGIN = new Vector3()
+// 천체 또는 근처 항성('star:ID')의 씬 위치
 const bodyPosition = (id, out) => {
-  const p = id === 'sun' ? ORIGIN : bodyPositions.get(id)
-  return out.set(p.x, p.y, p.z)
+  const p = id === 'sun' ? ORIGIN : isStarKey(id) ? starScenePosition(id, useSimStore.getState().scaleMode) : bodyPositions.get(id)
+  return p ? out.set(p.x, p.y, p.z) : out.set(0, 0, 0)
 }
+
+// 별은 실제 반지름으로는 너무 작아 보이므로 빛 번짐까지 보이도록 반지름의 30배를 기준으로 도착한다
+const STAR_VIEW_FACTOR = 30
 
 const DEG = Math.PI / 180
 const UP = new Vector3(0, 1, 0)
@@ -61,16 +66,21 @@ function pointAhead(camera, distance) {
  *   'sun'        태양 쪽에서 보기 — 밝은 면 (기본 고도 10도)
  *   'fromParent' 모행성 쪽에서 위성 보기 — 모행성에서 본 위상 (기본 고도 5도)
  * view.elevationDeg: 궤도면 위로 올려다보는 각, view.side: sunSide에서 -1이면 반대편
+ * view.direction: [x, y, z] 대상에서 카메라 쪽 방향을 직접 줄 때 (예: 알파 센타우리에서 태양 보기)
  */
 function viewDirection(view, id, targetPosition, currentDirection) {
   const elevation = Math.min(view.elevationDeg ?? { north: 75, sunSide: 15, sun: 10, fromParent: 5 }[view.from] ?? 20, 85) * DEG
   const base = new Vector3()
+  if (view.direction) {
+    base.fromArray(view.direction)
+    if (base.lengthSq() > 1e-12) return base.normalize() // 방향을 직접 준 경우 고도를 더하지 않는다
+  }
   if (view.from === 'sunSide' || view.from === 'sun') {
     const toSun = targetPosition.clone().negate().setY(0)
     if (toSun.lengthSq() < 1e-12) toSun.set(1, 0, 0)
     toSun.normalize()
     base.copy(view.from === 'sun' ? toSun : new Vector3().crossVectors(UP, toSun).multiplyScalar(view.side ?? 1))
-  } else if (view.from === 'fromParent' && BODIES[id].parent) {
+  } else if (view.from === 'fromParent' && BODIES[id]?.parent) {
     base.copy(bodyPosition(BODIES[id].parent, new Vector3()).sub(targetPosition))
   } else {
     base.copy(currentDirection).setY(0)
@@ -96,9 +106,14 @@ export default function OrbitCameraRig() {
     const startPosition = c.getPosition(new Vector3())
     bodyPosition(id, destination)
     const body = BODIES[id]
-    // 고리가 있으면 고리 전체가, 탐사선은 크게 그린 모형이 화면에 들어오도록 한다
-    const radius = sceneRadius(body.viewRadiusKm ?? body.radiusKm, mode)
-    const extent = body.rings ? (radius * body.rings.outerKm) / body.radiusKm : radius
+    let extent
+    if (body) {
+      // 고리가 있으면 고리 전체가, 탐사선은 크게 그린 모형이 화면에 들어오도록 한다
+      const radius = sceneRadius(body.viewRadiusKm ?? body.radiusKm, mode)
+      extent = body.rings ? (radius * body.rings.outerKm) / body.radiusKm : radius
+    } else {
+      extent = starSceneRadius(id, mode) * STAR_VIEW_FACTOR
+    }
     const endDistance = view?.distance ?? (view?.distanceFactor ? extent * view.distanceFactor : arrivalDistance(extent))
     const startDirection = startPosition.clone().sub(startTarget)
     if (startDirection.lengthSq() === 0) startDirection.set(0, 0.5, 1)
@@ -160,8 +175,10 @@ export default function OrbitCameraRig() {
     const { followId, selectedId } = useSimStore.getState()
     const id = followId ?? (flight.current ? flight.current.id : null)
     if (id) {
-      // 투어처럼 보는 각도를 정한 비행이었다면 같은 각도로 다시 날아간다
-      startFlight(id, flight.current?.id === id ? flight.current.view : null)
+      // 투어처럼 보는 각도를 정한 비행이었다면 같은 각도로 다시 날아간다.
+      // 거리를 씬 단위로 정해 둔 시점(예: 4광년 밖에서 태양 보기)은 다른 스케일에서 뜻이 달라지므로 거리만 버린다.
+      const view = flight.current?.id === id ? flight.current.view : null
+      startFlight(id, view?.distance ? { ...view, distance: undefined } : view)
       return
     }
     if (!selectedId) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AU_KM } from '../../astro/constants.js'
-import { sceneDistance, sceneMoonOffset, sceneRadius, toScene } from '../scale.js'
+import { sceneDistance, sceneMoonOffset, sceneRadius, sceneToRealAU, toScene } from '../scale.js'
 
 describe('실제 스케일', () => {
   it('1 AU가 1 unit이다', () => {
@@ -93,5 +93,17 @@ describe('sceneMoonOffset', () => {
     const scale = o.x / v.x
     expect(o.y / v.z).toBeCloseTo(scale, 9)
     expect(-o.z / v.y).toBeCloseTo(scale, 9)
+  })
+})
+
+describe('sceneToRealAU', () => {
+  it('toScene의 거리 압축을 되돌린다 (방향은 씬 축 그대로)', () => {
+    const v = { x: 30000, y: -12000, z: 5000 }
+    for (const mode of ['real', 'educational']) {
+      const scene = toScene(v, mode)
+      const back = sceneToRealAU(scene, mode)
+      expect(Math.hypot(back.x, back.y, back.z)).toBeCloseTo(Math.hypot(v.x, v.y, v.z), 6)
+      expect(back.y / Math.hypot(back.x, back.y, back.z)).toBeCloseTo(v.z / Math.hypot(v.x, v.y, v.z), 9)
+    }
   })
 })

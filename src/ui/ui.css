@@ -302,6 +302,12 @@ kbd {
   background: rgba(47, 90, 134, 0.35);
 }
 
+.body-row-note {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
 .body-row.is-selected {
   background: rgba(29, 99, 176, 0.6);
   color: #fff;

@@ -58,6 +58,22 @@ export function sceneMoonOffset(offsetAU, parentRadiusKm, mode, out = {}) {
   return out
 }
 
+/**
+ * 씬 좌표 → 같은 방향의 실제 거리(AU) 벡터 (씬 축 그대로). toScene의 거리 압축을 되돌린다.
+ * 교육용 스케일: r_씬 = 10·√r_AU 이므로 r_AU = (r_씬 / 10)².
+ */
+export function sceneToRealAU(p, mode, out = {}) {
+  let k = 1
+  if (mode !== 'real') {
+    const r = Math.hypot(p.x, p.y, p.z)
+    k = r > 0 ? (r / EARTH_ORBIT_UNITS) ** 2 / r : 0
+  }
+  out.x = p.x * k
+  out.y = p.y * k
+  out.z = p.z * k
+  return out
+}
+
 /** 모드별 기본 카메라 위치 */
 export const DEFAULT_VIEW = {
   educational: [0, 28, 52],

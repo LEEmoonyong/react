@@ -1,4 +1,6 @@
 import { BODIES, BODY_IDS } from '../../data/bodies.js'
+import { LIGHT_YEAR_AU } from '../../astro/stars.js'
+import { useNearbyStars } from '../../sim/nearbyStars.js'
 import { useSimStore } from '../../store/useSimStore.js'
 import { blurOnPointerUp } from '../common/blurOnPointerUp.js'
 import { focusBody } from '../focusBody.js'
@@ -52,6 +54,39 @@ function Row({ id, depth = 0 }) {
   )
 }
 
+/** 가까운 별 (이름이 있는 별 중 가까운 순) */
+function StarRows() {
+  const { stars } = useNearbyStars()
+  const selectedId = useSimStore((state) => state.selectedId)
+  if (!stars) return null
+  const nearest = stars.filter((star) => star.proper).slice(0, 12)
+  return (
+    <section>
+      <h3>가까운 별</h3>
+      <ul>
+        {nearest.map((star) => (
+          <li key={star.key}>
+            <button
+              type="button"
+              className={`body-row ${selectedId === star.key ? 'is-selected' : ''}`}
+              onClick={() => {
+                focusBody(star.key)
+                if (window.matchMedia('(max-width: 900px)').matches) useSimStore.getState().setSidebarOpen(false)
+              }}
+              onPointerUp={blurOnPointerUp}
+              title={`${star.name}(으)로 이동`}
+            >
+              <span className="body-dot" style={{ background: '#ffe7b0' }} />
+              {star.name}
+              <small className="body-row-note">{(star.distanceAU / LIGHT_YEAR_AU).toFixed(1)}광년</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export default function BodyList() {
   const open = useSimStore((state) => state.sidebarOpen)
   const touring = useSimStore((state) => state.tour !== null)
@@ -71,6 +106,7 @@ export default function BodyList() {
           </ul>
         </section>
       ))}
+      <StarRows />
     </nav>
   )
 }

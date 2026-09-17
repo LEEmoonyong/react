@@ -25,7 +25,9 @@ export function applyTourStep(step, { store = useSimStore, clock = simClock, now
 
   if (step.camera) {
     updateScenePositions(clock.jdTT, store.getState().scaleMode, bodyPositions)
-    state.goto(step.camera.id, { select: false, view: step.camera.view ?? null })
+    // view가 함수면 지금 불러온 자료(근처 항성 위치 등)로 계산한다
+    const view = typeof step.camera.view === 'function' ? step.camera.view(store.getState()) : step.camera.view
+    state.goto(step.camera.id, { select: false, view: view ?? null })
   }
 }
 
@@ -44,6 +46,7 @@ const RESTORE_KEYS = [
   'showKuiperBelt',
   'showSpacecraftPaths',
   'showHeliosphere',
+  'showNearbyStars',
 ]
 
 export function snapshotDisplay(state) {

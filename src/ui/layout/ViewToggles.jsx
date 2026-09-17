@@ -32,6 +32,7 @@ export default function ViewToggles() {
   const outer = [
     ['탐사선 궤적', state.showSpacecraftPaths, state.toggleSpacecraftPaths],
     ['태양권 경계', state.showHeliosphere, state.toggleHeliosphere],
+    ['근처 항성 (3D)', state.showNearbyStars, state.toggleNearbyStars],
   ]
 
   return (
@@ -116,7 +117,7 @@ export default function ViewToggles() {
             ))}
           </>
         )}
-        <span className="toggle-group-title">외태양계</span>
+        <span className="toggle-group-title">태양계 밖</span>
         {outer.map(([label, on, toggle]) => (
           <button
             key={label}

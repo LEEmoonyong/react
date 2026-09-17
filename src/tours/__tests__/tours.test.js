@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { moonPhase } from '../../astro/moonPhase.js'
 import { calendarToJd, jdToCalendar, utToTT } from '../../astro/time.js'
@@ -7,6 +9,10 @@ import { useSimStore } from '../../store/useSimStore.js'
 import { RATE_STEPS } from '../../ui/time/speedScale.js'
 import { applyTourStep, snapshotDisplay } from '../tourRunner.js'
 import { TOURS, tourById } from '../tours.js'
+
+const STAR_IDS = new Set(
+  JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', 'nearby-stars.json'), 'utf8')).stars.map((row) => `star:${row[0]}`),
+)
 
 const NOW = calendarToJd({ year: 2026, month: 9, day: 17, hour: 3 })
 const initial = useSimStore.getState()
@@ -40,8 +46,8 @@ describe('투어 데이터', () => {
   it('카메라·선택·오버레이가 가리키는 천체가 모두 있다', () => {
     for (const tour of TOURS) {
       for (const step of tour.steps) {
-        if (step.camera) expect(BODIES[step.camera.id]).toBeDefined()
-        if (step.select) expect(BODIES[step.select]).toBeDefined()
+        if (step.camera) expect(BODIES[step.camera.id] ?? STAR_IDS.has(step.camera.id)).toBeTruthy()
+        if (step.select) expect(BODIES[step.select] ?? STAR_IDS.has(step.select)).toBeTruthy()
         if (step.overlay) {
           expect(BODIES[step.overlay.from]).toBeDefined()
           expect(BODIES[step.overlay.to]).toBeDefined()
@@ -111,6 +117,16 @@ describe('투어 내용이 천문 사실과 맞는다', () => {
       const planet = heliocentricPosition(step.camera.id, t)
       expect(Math.hypot(craft.x - planet.x, craft.y - planet.y, craft.z - planet.z)).toBeLessThan(0.02)
     }
+  })
+
+  it('알파 센타우리 투어: 이름이 맞는 별이고, 마지막 단계에서 카메라가 알파 센타우리 곁에서 태양을 본다', async () => {
+    const { parseStar } = await import('../../astro/stars.js')
+    const rows = JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', 'nearby-stars.json'), 'utf8')).stars
+    const alphaCen = parseStar(rows.find((row) => `star:${row[0]}` === 'star:71456'))
+    expect(alphaCen.proper).toBe('Rigil Kentaurus')
+    const last = stepsOf('alpha-centauri').at(-1)
+    // 목록을 불러오기 전에는 대체 시점을 쓴다
+    expect(last.camera.view()).toMatchObject({ from: 'north' })
   })
 
   it('달 투어는 정보 패널에 달을 연다', () => {

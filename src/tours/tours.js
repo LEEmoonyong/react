@@ -1,6 +1,8 @@
 import { SearchMoonPhase, Seasons } from 'astronomy-engine'
 import { JD_J2000 } from '../astro/constants.js'
+import { eclipticToScene } from '../astro/frames.js'
 import { calendarToJd, jdFromDate, jdToCalendar } from '../astro/time.js'
+import { getNearbyStars } from '../sim/nearbyStars.js'
 
 // 가이드 투어. 단계마다 시간·표시·카메라를 정해 두고, 설명을 읽으며 "다음"으로 넘어간다.
 //
@@ -224,6 +226,63 @@ TOURS.push({
       // 안테나가 지구(≈ 태양 쪽)를 향하므로 옆에서 비스듬히 봐야 모형 모양이 보인다
       camera: { id: 'voyager2', view: { from: 'sunSide', elevationDeg: 30, distanceFactor: 12 } },
       select: 'voyager2',
+    },
+  ],
+})
+
+// 알파 센타우리로 (근처 항성은 실제 스케일에서 본다)
+const ALPHA_CENTAURI = 'star:71456'
+const LIGHT_YEAR = 63_241.077
+
+TOURS.push({
+  id: 'alpha-centauri',
+  title: '가장 가까운 별, 알파 센타우리',
+  summary: '태양계를 떠나 4.3광년 떨어진 이웃 별까지',
+  steps: [
+    {
+      title: '태양계의 끝',
+      text: '실제 크기로 본 태양계입니다. 점선은 태양풍이 닿는 경계(태양권계면, 약 120 AU)의 개략도예요.\n\n보이저 1호가 50년 가까이 날아 이 경계를 넘었지만, 가장 가까운 별까지는 그보다 2,000배 이상 더 가야 합니다.',
+      time: { at: (now) => now },
+      display: {
+        ...BASE_DISPLAY,
+        scaleMode: 'real',
+        showNearbyStars: true,
+        showHeliosphere: true,
+        showSpacecraftPaths: true,
+        showAsteroidBelt: false,
+        showKuiperBelt: false,
+        showGrid: false,
+        showAxes: false,
+      },
+      camera: { id: 'sun', view: { from: 'north', elevationDeg: 55, distance: 450 } },
+      select: null,
+      overlay: null,
+    },
+    {
+      title: '태양 주변 20광년',
+      text: '태양에서 20광년 안에는 별이 100개쯤 있습니다. 대부분은 맨눈으로 보이지 않는 어둡고 붉은 왜성이에요.\n\n노란 이름표는 밤하늘에서 잘 알려진 별들입니다. 시리우스(8.6광년)와 프로키온(11.5광년)도 이웃입니다.',
+      camera: { id: 'sun', view: { from: 'north', elevationDeg: 50, distance: 20 * LIGHT_YEAR } },
+    },
+    {
+      title: '알파 센타우리',
+      text: '태양에서 약 4.3광년 떨어진 알파 센타우리는 별 세 개가 묶인 항성계입니다. 태양과 비슷한 A, 조금 작은 B, 그리고 더 가까운 적색왜성 프록시마 센타우리가 있어요.\n\n빛으로 4년 넘게 걸리고, 초속 17 km인 보이저 1호로는 약 7만 5천 년이 걸립니다.',
+      camera: { id: ALPHA_CENTAURI },
+      select: ALPHA_CENTAURI,
+    },
+    {
+      title: '알파 센타우리에서 본 태양',
+      text: '알파 센타우리 곁에서 태양 쪽을 돌아보았습니다. 태양은 카시오페이아자리의 W 모양 옆에서 0.5등급쯤의 밝은 별로 보입니다.\n\n가까운 별들은 자리가 조금씩 옮겨 가지만, 멀리 있는 별들로 이루어진 별자리는 4광년쯤 움직여서는 거의 그대로예요.',
+      camera: {
+        id: 'sun',
+        // 태양에서 알파 센타우리 쪽으로, 알파 센타우리보다 조금 태양 쪽에서 태양을 바라본다
+        view: () => {
+          const star = getNearbyStars().byKey.get(ALPHA_CENTAURI)
+          if (!star) return { from: 'north', distance: 4.3 * LIGHT_YEAR }
+          const p = eclipticToScene(star.position)
+          return { direction: [p.x, p.y, p.z], distance: star.distanceAU - 2000 }
+        },
+      },
+      select: 'sun',
     },
   ],
 })

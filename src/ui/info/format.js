@@ -28,6 +28,18 @@ export function formatRadiusKm(km) {
   return `${formatKoreanNumber(km)} km`
 }
 
+const LIGHT_YEAR_AU = 63_241.077
+
+/**
+ * 먼 거리(AU) → 단위를 골라 쓴다.
+ * 1만 AU 이상은 광년("4.37광년 (27.6만 AU)"), 그보다 가까우면 AU, 0.01 AU 미만은 km.
+ */
+export function formatLongDistance(au) {
+  if (au >= 10_000) return `${(au / LIGHT_YEAR_AU).toFixed(au >= 10 * LIGHT_YEAR_AU ? 1 : 2)}광년 (${formatKoreanNumber(au)} AU)`
+  if (au >= 0.01) return formatDistanceAU(au)
+  return `${formatKoreanNumber(au * AU_KM)} km`
+}
+
 /** 초 → "8분 19초", "4시간 10분", "2일 3시간" */
 export function formatDurationSeconds(seconds) {
   const s = Math.round(seconds)

@@ -1,8 +1,8 @@
 import { AU_KM, C_KM_S } from '../astro/constants.js'
 import { useFlightState } from '../camera/flightState.js'
-import { BODIES } from '../data/bodies.js'
+import { bodyName } from './bodyName.js'
 import { useSimStore } from '../store/useSimStore.js'
-import { formatKoreanNumber } from './info/format.js'
+import { formatKoreanNumber, formatLongDistance } from './info/format.js'
 
 // 자유 비행 정보: 기준 천체, 가장 가까운 천체, 속도, 조준점, 조작 안내.
 export default function FlightHud() {
@@ -15,7 +15,7 @@ export default function FlightHud() {
   if (cameraMode !== 'fly') return null
 
   const isReal = scaleMode === 'real'
-  const name = (id) => (id ? BODIES[id].name : null)
+  const name = bodyName
 
   // 실제 스케일에서만 물리 속도가 의미 있다 (교육용 스케일은 거리가 압축되어 있음)
   let speedText = `속도 단계 ×${speedLevel.toPrecision(3)}`
@@ -23,7 +23,7 @@ export default function FlightHud() {
   if (isReal) {
     const kmPerSecond = flight.speed * AU_KM
     const lightRatio = kmPerSecond / C_KM_S
-    speedText = `${formatKoreanNumber(kmPerSecond)} km/s · 빛의 ${lightRatio < 0.01 ? lightRatio.toExponential(1) : lightRatio.toFixed(2)}배`
+    speedText = lightRatio < 1e-6 ? `${formatKoreanNumber(kmPerSecond)} km/s` : `${formatKoreanNumber(kmPerSecond)} km/s · 빛의 ${lightRatio < 0.01 ? lightRatio.toExponential(1) : lightRatio.toFixed(2)}배`
     if (lightRatio > 1) lightNote = '빛보다 빠른 속도 — 현실에서는 불가능합니다'
   }
 
@@ -36,7 +36,7 @@ export default function FlightHud() {
         {flight.nearestId && (
           <span>
             가까운 천체: {name(flight.nearestId)}
-            {isReal && ` ${formatKoreanNumber(flight.surfaceDistance * AU_KM)} km`}
+            {isReal && ` ${formatLongDistance(flight.surfaceDistance)}`}
           </span>
         )}
         <span>{speedText}</span>

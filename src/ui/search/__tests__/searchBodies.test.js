@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BODY_IDS } from '../../../data/bodies.js'
-import { searchBodies, toChosung } from '../searchBodies.js'
+import { searchBodies, searchStars, toChosung } from '../searchBodies.js'
 
 describe('toChosung', () => {
   it('한글은 초성으로, 나머지는 그대로', () => {
@@ -50,5 +50,23 @@ describe('searchBodies', () => {
 
   it('맞는 것이 없으면 빈 목록', () => {
     expect(searchBodies('안드로메다')).toEqual([])
+  })
+})
+
+describe('searchStars', () => {
+  const stars = [
+    { key: 'star:1', name: '프록시마 센타우리', proper: 'Proxima Centauri', bayerFlamsteed: null },
+    { key: 'star:2', name: '시리우스', proper: 'Sirius', bayerFlamsteed: '9Alp CMa' },
+    { key: 'star:3', name: '고래자리 τ', proper: null, bayerFlamsteed: '52Tau Cet' },
+    { key: 'star:4', name: '글리제 65A', proper: null, bayerFlamsteed: null },
+  ]
+
+  it('한국어·초성·영어 이름으로 찾고, 이름 없는 별은 뺀다', () => {
+    expect(searchStars('시리', stars)).toEqual(['star:2'])
+    expect(searchStars('ㅍㄹㅅㅁ', stars)).toEqual(['star:1'])
+    expect(searchStars('proxima', stars)).toEqual(['star:1'])
+    expect(searchStars('고래', stars)).toEqual(['star:3'])
+    expect(searchStars('글리제', stars)).toEqual([])
+    expect(searchStars('', stars)).toEqual([])
   })
 })

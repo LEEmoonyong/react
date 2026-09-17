@@ -25,6 +25,12 @@ export default function AboutDialog() {
             (Anderson &amp; Francis 2012). 별자리 한국어 이름은 한국천문학회 표기를 따랐습니다.
           </li>
           <li>
+            근처 항성(100광년 안 약 4천 개)의 3D 위치·밝기·분광형:{' '}
+            {link('https://github.com/astronexus/HYG-Database', 'HYG 데이터베이스 v4.1')}(David Nash) —{' '}
+            {link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0')}. 100광년 안의 별만 골라 필요한 열만
+            남긴 파생 데이터(nearby-stars.json)도 같은 라이선스를 따릅니다.
+          </li>
+          <li>
             행성 궤도 요소: JPL {link('https://ssd.jpl.nasa.gov/planets/approx_pos.html', 'Approximate Positions of the Planets')}{' '}
             (Standish). 왜소행성 궤도 요소·검증 기준값: {link('https://ssd.jpl.nasa.gov/horizons/', 'JPL Horizons')}.
           </li>
@@ -67,6 +73,10 @@ export default function AboutDialog() {
             <strong>교육용 스케일</strong>은 전체를 한 화면에 담으려고 거리를 제곱근으로 줄이고 천체를 크게 키웠습니다.
             방향과 순서는 맞지만 크기와 거리의 비율은 실제와 다릅니다. <strong>실제 스케일</strong>은 1 AU를 1로 둔 실제
             비율입니다.
+          </li>
+          <li>
+            근처 항성은 연주 시차로 구한 거리에 놓고, 카메라에서의 거리로 겉보기 등급을 다시 계산합니다. 교육용 스케일에서는
+            별까지의 거리도 제곱근으로 줄어듭니다. 별의 크기는 광도로 어림한 값입니다.
           </li>
           <li>
             별은 J2000 위치에 고정되어 있고 고유 운동은 반영하지 않습니다. 빛이 오는 데 걸리는 시간과 광행차는 계산하지

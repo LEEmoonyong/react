@@ -15,6 +15,7 @@ const DISPLAY_KEYS = [
   'showKuiperBelt',
   'showSpacecraftPaths',
   'showHeliosphere',
+  'showNearbyStars',
   'showHorizonGrid',
   'showAtmosphere',
   'realisticLight',
@@ -38,6 +39,8 @@ export const useSimStore = create((set) => ({
   /** 외태양계: 탐사선 궤적, 태양권 경계 개략도 */
   showSpacecraftPaths: true,
   showHeliosphere: true,
+  /** 근처 항성(100광년 이내)을 실제 3D 위치에 */
+  showNearbyStars: true,
   realisticLight: false,
 
   /** 카메라 모드: orbit(대상 주위 회전) | fly(자유 비행) | ground(지표면에서 하늘 보기) */
@@ -132,5 +135,6 @@ export const useSimStore = create((set) => ({
   toggleKuiperBelt: () => set((state) => ({ showKuiperBelt: !state.showKuiperBelt })),
   toggleSpacecraftPaths: () => set((state) => ({ showSpacecraftPaths: !state.showSpacecraftPaths })),
   toggleHeliosphere: () => set((state) => ({ showHeliosphere: !state.showHeliosphere })),
+  toggleNearbyStars: () => set((state) => ({ showNearbyStars: !state.showNearbyStars })),
   toggleRealisticLight: () => set((state) => ({ realisticLight: !state.realisticLight })),
 }))

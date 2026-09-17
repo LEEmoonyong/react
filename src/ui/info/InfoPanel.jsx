@@ -7,7 +7,9 @@ import { useClock } from '../time/useClock.js'
 import { SKY_OBJECT_IDS } from '../../sim/groundState.js'
 import { focusBody } from '../focusBody.js'
 import ObserverRows from './ObserverRows.jsx'
+import { isStarKey } from '../../sim/nearbyStars.js'
 import SpacecraftInfo from './SpacecraftInfo.jsx'
+import StarInfoPanel from './StarInfoPanel.jsx'
 import { bodyStats, keplerSteps } from './bodyStats.js'
 import {
   formatArcseconds,
@@ -48,6 +50,7 @@ export default function InfoPanel() {
   const { jdUT } = useClock() // 초당 약 10번 갱신
 
   if (!selectedId) return null
+  if (isStarKey(selectedId)) return <StarInfoPanel starKey={selectedId} />
 
   const body = BODIES[selectedId]
   const info = BODY_INFO[selectedId]

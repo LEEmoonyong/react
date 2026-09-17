@@ -15,5 +15,6 @@ export function focusBody(id) {
     state.select(id)
     return
   }
+  // 지표면 관측 중에 별을 고르면 궤도 모드로 돌아가 날아간다 (OrbitCameraRig)
   state.goto(id)
 }
