@@ -1,0 +1,69 @@
+import { BODIES, BODY_IDS } from '../../data/bodies.js'
+import { KIND_LABEL } from '../../data/bodyInfo.js'
+
+// 천체 검색. 한글 이름, 초성("ㅈㄱ" → 지구), 영어 이름, 종류("위성")로 찾는다.
+
+const CHOSUNG = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ']
+const HANGUL_START = 0xac00
+const HANGUL_END = 0xd7a3
+
+/** 한글 음절을 초성으로 바꾼다. 한글이 아닌 글자는 그대로 둔다 */
+export function toChosung(text) {
+  return [...text]
+    .map((ch) => {
+      const code = ch.charCodeAt(0)
+      if (code < HANGUL_START || code > HANGUL_END) return ch
+      return CHOSUNG[Math.floor((code - HANGUL_START) / 588)]
+    })
+    .join('')
+}
+
+const isChosungOnly = (text) => [...text].every((ch) => CHOSUNG.includes(ch))
+
+const ENGLISH = {
+  sun: 'sun',
+  mercury: 'mercury',
+  venus: 'venus',
+  earth: 'earth',
+  mars: 'mars',
+  jupiter: 'jupiter',
+  saturn: 'saturn',
+  uranus: 'uranus',
+  neptune: 'neptune',
+  ceres: 'ceres',
+  pluto: 'pluto',
+  eris: 'eris',
+  haumea: 'haumea',
+  makemake: 'makemake',
+  moon: 'moon luna',
+  io: 'io',
+  europa: 'europa',
+  ganymede: 'ganymede',
+  callisto: 'callisto',
+}
+
+const normalize = (text) => text.trim().toLowerCase().replace(/\s+/g, '')
+
+/**
+ * @param {string} query
+ * @returns {string[]} 잘 맞는 순서의 천체 id
+ */
+export function searchBodies(query, ids = BODY_IDS) {
+  const q = normalize(query)
+  if (!q) return [...ids]
+  const scored = []
+  ids.forEach((id, order) => {
+    const body = BODIES[id]
+    const name = normalize(body.name)
+    let score = null
+    if (name === q) score = 0
+    else if (name.startsWith(q)) score = 1
+    else if (name.includes(q)) score = 2
+    else if (isChosungOnly(q) && toChosung(name).startsWith(q)) score = 3
+    else if (ENGLISH[id].split(' ').some((word) => word.startsWith(q))) score = 4
+    else if (normalize(KIND_LABEL[body.kind]).startsWith(q)) score = 5
+    else if (body.parent && normalize(BODIES[body.parent].name) === q) score = 6 // "목성" → 목성의 위성도
+    if (score !== null) scored.push({ id, score, order })
+  })
+  return scored.sort((a, b) => a.score - b.score || a.order - b.order).map((item) => item.id)
+}

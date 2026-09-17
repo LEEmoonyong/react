@@ -24,6 +24,9 @@ const bodyPosition = (id, out) => {
   return out.set(p.x, p.y, p.z)
 }
 
+const DEG = Math.PI / 180
+const UP = new Vector3(0, 1, 0)
+
 const target = new Vector3()
 const cameraPosition = new Vector3()
 const destination = new Vector3()
@@ -50,6 +53,33 @@ function pointAhead(camera, distance) {
   return new Vector3().copy(camera.position).addScaledVector(forward, distance)
 }
 
+/**
+ * 자동 비행이 끝났을 때 대상에서 카메라 쪽을 향하는 방향 (투어에서 보기 좋은 각도를 고를 때 쓴다).
+ * view.from:
+ *   'north'      황도 북쪽 위에서 내려다보기 (기본 고도 75도)
+ *   'sunSide'    태양 방향과 직각인 옆에서 보기 — 낮과 밤의 경계가 세로로 보인다 (기본 고도 15도)
+ *   'sun'        태양 쪽에서 보기 — 밝은 면 (기본 고도 10도)
+ *   'fromParent' 모행성 쪽에서 위성 보기 — 모행성에서 본 위상 (기본 고도 5도)
+ * view.elevationDeg: 궤도면 위로 올려다보는 각, view.side: sunSide에서 -1이면 반대편
+ */
+function viewDirection(view, id, targetPosition, currentDirection) {
+  const elevation = Math.min(view.elevationDeg ?? { north: 75, sunSide: 15, sun: 10, fromParent: 5 }[view.from] ?? 20, 85) * DEG
+  const base = new Vector3()
+  if (view.from === 'sunSide' || view.from === 'sun') {
+    const toSun = targetPosition.clone().negate().setY(0)
+    if (toSun.lengthSq() < 1e-12) toSun.set(1, 0, 0)
+    toSun.normalize()
+    base.copy(view.from === 'sun' ? toSun : new Vector3().crossVectors(UP, toSun).multiplyScalar(view.side ?? 1))
+  } else if (view.from === 'fromParent' && BODIES[id].parent) {
+    base.copy(bodyPosition(BODIES[id].parent, new Vector3()).sub(targetPosition))
+  } else {
+    base.copy(currentDirection).setY(0)
+  }
+  if (base.lengthSq() < 1e-12) base.set(0, 0, 1)
+  base.normalize()
+  return base.multiplyScalar(Math.cos(elevation)).addScaledVector(UP, Math.sin(elevation)).normalize()
+}
+
 export default function OrbitCameraRig() {
   const controls = useRef(null)
   const flight = useRef(null)
@@ -58,7 +88,7 @@ export default function OrbitCameraRig() {
   const cameraMode = useSimStore((state) => state.cameraMode)
   const gotoRequest = useSimStore((state) => state.gotoRequest)
 
-  const startFlight = (id) => {
+  const startFlight = (id, view = null) => {
     const c = controls.current
     if (!c) return
     const { scaleMode: mode } = useSimStore.getState()
@@ -69,17 +99,21 @@ export default function OrbitCameraRig() {
     const radius = sceneRadius(body.radiusKm, mode)
     // 고리가 있으면 고리 전체가 화면에 들어오도록 바깥 반지름을 기준으로 한다
     const extent = body.rings ? (radius * body.rings.outerKm) / body.radiusKm : radius
-    const endDistance = arrivalDistance(extent)
-    const direction = startPosition.clone().sub(startTarget)
-    if (direction.lengthSq() === 0) direction.set(0, 0.5, 1)
+    const endDistance = view?.distance ?? (view?.distanceFactor ? extent * view.distanceFactor : arrivalDistance(extent))
+    const startDirection = startPosition.clone().sub(startTarget)
+    if (startDirection.lengthSq() === 0) startDirection.set(0, 0.5, 1)
+    startDirection.normalize()
     flight.current = {
       id,
+      view,
       elapsed: 0,
       duration: gotoDuration(startPosition.distanceTo(destination), endDistance),
       startTarget,
       startDistance: Math.max(startPosition.distanceTo(startTarget), endDistance),
       endDistance,
-      direction: direction.normalize(),
+      startDirection,
+      endDirection: view ? viewDirection(view, id, destination, startDirection) : startDirection.clone(),
+      direction: new Vector3(),
     }
     useSimStore.getState().setFollowId(null)
   }
@@ -93,7 +127,7 @@ export default function OrbitCameraRig() {
       syncToCamera(controls.current, camera, pointAhead(camera, Math.max(camera.position.length() * 0.1, 1e-4)))
       state.setCameraMode('orbit')
     }
-    startFlight(gotoRequest.id)
+    startFlight(gotoRequest.id, gotoRequest.view)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- startFlight는 ref만 쓰는 함수라 매 렌더 새로 만들어도 동작이 같다
   }, [gotoRequest, get])
 
@@ -122,7 +156,8 @@ export default function OrbitCameraRig() {
     const { followId, selectedId } = useSimStore.getState()
     const id = followId ?? (flight.current ? flight.current.id : null)
     if (id) {
-      startFlight(id)
+      // 투어처럼 보는 각도를 정한 비행이었다면 같은 각도로 다시 날아간다
+      startFlight(id, flight.current?.id === id ? flight.current.view : null)
       return
     }
     if (!selectedId) {
@@ -156,6 +191,10 @@ export default function OrbitCameraRig() {
       const s = easeInOutCubic(f.elapsed / f.duration)
       bodyPosition(f.id, destination)
       target.lerpVectors(f.startTarget, destination, s)
+      // 보는 방향도 출발 방향에서 도착 방향으로 서서히 바꾼다
+      f.direction.lerpVectors(f.startDirection, f.endDirection, s)
+      if (f.direction.lengthSq() < 1e-8) f.direction.copy(f.endDirection)
+      f.direction.normalize()
       cameraPosition.copy(target).addScaledVector(f.direction, logLerp(f.startDistance, f.endDistance, s))
       c.setLookAt(cameraPosition.x, cameraPosition.y, cameraPosition.z, target.x, target.y, target.z, false)
       if (f.elapsed >= f.duration) {

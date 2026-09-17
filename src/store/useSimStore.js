@@ -1,5 +1,17 @@
 import { create } from 'zustand'
 
+const DISPLAY_KEYS = [
+  'scaleMode',
+  'cameraMode',
+  'showOrbits',
+  'showLabels',
+  'showConstellations',
+  'showGrid',
+  'showCelestialLines',
+  'showAxes',
+  'realisticLight',
+]
+
 // 화면 설정과 선택 상태. 시뮬레이션 시각은 sim/simClock.js의 가변 시계가 다룬다.
 export const useSimStore = create((set) => ({
   scaleMode: 'educational',
@@ -27,8 +39,18 @@ export const useSimStore = create((set) => ({
   hoveredId: null,
   /** 카메라가 따라가는 천체 */
   followId: null,
-  /** 자동 비행 요청. seq가 바뀔 때마다 비행을 새로 시작한다 */
+  /** 자동 비행 요청 { id, seq, view }. seq가 바뀔 때마다 비행을 새로 시작한다 (view는 OrbitCameraRig 참고) */
   gotoRequest: null,
+
+  /** 열린 대화 상자: 'help' | 'about' | null */
+  dialog: null,
+  searchOpen: false,
+  /** 왼쪽 천체 목록. 좁은 화면(태블릿 세로 등)에서는 닫힌 채로 시작한다 */
+  sidebarOpen: typeof window === 'undefined' || window.innerWidth >= 900,
+  /** 진행 중인 가이드 투어 { id, step } */
+  tour: null,
+  /** 교육용 오버레이 (예: 화성 역행 시선) */
+  overlay: null,
 
   setScaleMode: (scaleMode) => set({ scaleMode }),
   setCameraMode: (cameraMode) => set({ cameraMode }),
@@ -44,8 +66,30 @@ export const useSimStore = create((set) => ({
   clearSelection: () => set({ selectedId: null, followId: null }),
   setHovered: (hoveredId) => set({ hoveredId }),
   setFollowId: (followId) => set({ followId }),
-  goto: (id) =>
-    set((state) => ({ selectedId: id, gotoRequest: { id, seq: (state.gotoRequest?.seq ?? 0) + 1 } })),
+  /**
+   * 천체로 자동 비행.
+   * @param {string} id
+   * @param {{select?: boolean, view?: object}} [options] select=false면 정보 패널을 열지 않는다
+   */
+  goto: (id, { select = true, view = null } = {}) =>
+    set((state) => ({
+      ...(select ? { selectedId: id } : {}),
+      gotoRequest: { id, seq: (state.gotoRequest?.seq ?? 0) + 1, view },
+    })),
+
+  openDialog: (dialog) => set({ dialog, searchOpen: false }),
+  closeDialog: () => set({ dialog: null }),
+  setSearchOpen: (searchOpen) => set({ searchOpen }),
+  toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+  setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
+
+  startTour: (id) => set({ tour: { id, step: 0 }, dialog: null, searchOpen: false }),
+  setTourStep: (step) => set((state) => (state.tour ? { tour: { ...state.tour, step } } : {})),
+  endTour: () => set({ tour: null, overlay: null }),
+  setOverlay: (overlay) => set({ overlay }),
+  /** 표시 설정을 한꺼번에 바꾼다 (투어용). 알 수 없는 키는 무시한다 */
+  applyDisplay: (display) =>
+    set(Object.fromEntries(Object.entries(display).filter(([key]) => DISPLAY_KEYS.includes(key)))),
 
   toggleOrbits: () => set((state) => ({ showOrbits: !state.showOrbits })),
   toggleLabels: () => set((state) => ({ showLabels: !state.showLabels })),

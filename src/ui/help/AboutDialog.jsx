@@ -1,0 +1,61 @@
+import { useSimStore } from '../../store/useSimStore.js'
+import Dialog from '../common/Dialog.jsx'
+
+const link = (href, text) => (
+  <a href={href} target="_blank" rel="noreferrer">
+    {text}
+  </a>
+)
+
+// 출처(CC BY 4.0 표기 포함)와 계산 방식·정확도 안내
+export default function AboutDialog() {
+  const closeDialog = useSimStore((state) => state.closeDialog)
+
+  return (
+    <Dialog title="출처와 계산 방식" onClose={closeDialog} className="about-dialog">
+      <section>
+        <h3>데이터와 이미지 출처</h3>
+        <ul>
+          <li>
+            행성·태양·달 텍스처: {link('https://www.solarsystemscope.com/textures/', 'Solar System Scope')} —{' '}
+            {link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}. WebP로 변환하고 크기를 줄였습니다.
+          </li>
+          <li>
+            별·별자리: {link('https://github.com/ofrohn/d3-celestial', 'd3-celestial')}(BSD-3-Clause), 원본 XHIP
+            (Anderson &amp; Francis 2012). 별자리 한국어 이름은 한국천문학회 표기를 따랐습니다.
+          </li>
+          <li>
+            행성 궤도 요소: JPL {link('https://ssd.jpl.nasa.gov/planets/approx_pos.html', 'Approximate Positions of the Planets')}{' '}
+            (Standish). 왜소행성 궤도 요소·검증 기준값: {link('https://ssd.jpl.nasa.gov/horizons/', 'JPL Horizons')}.
+          </li>
+          <li>
+            정밀 위치·자전·달·갈릴레이 위성: {link('https://github.com/cosinekitty/astronomy', 'Astronomy Engine')}(MIT).
+          </li>
+          <li>자전축 모델: IAU WGCCRE 2015 보고서. 물리량: NASA Planetary Fact Sheet, JPL 위성 물리 상수.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h3>계산 방식과 정확도</h3>
+        <ul>
+          <li>
+            서기 1000–3000년의 행성·명왕성·달 위치는 Astronomy Engine(VSOP87 등)으로 계산합니다. 그 밖의 기간은 JPL 평균
+            궤도 요소를 쓰며, 오차가 커지면 정보 패널에 안내가 나옵니다.
+          </li>
+          <li>
+            세레스·에리스·하우메아·마케마케는 1700–2300년의 JPL Horizons 궤도 요소를 가까운 시점부터 계산합니다.
+          </li>
+          <li>
+            <strong>교육용 스케일</strong>은 전체를 한 화면에 담으려고 거리를 제곱근으로 줄이고 천체를 크게 키웠습니다.
+            방향과 순서는 맞지만 크기와 거리의 비율은 실제와 다릅니다. <strong>실제 스케일</strong>은 1 AU를 1로 둔 실제
+            비율입니다.
+          </li>
+          <li>
+            별은 J2000 위치에 고정되어 있고 고유 운동은 반영하지 않습니다. 빛이 오는 데 걸리는 시간과 광행차는 계산하지
+            않습니다.
+          </li>
+        </ul>
+      </section>
+    </Dialog>
+  )
+}

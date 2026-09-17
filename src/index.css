@@ -26,30 +26,6 @@ body,
   inset: 0;
 }
 
-/* 2단계 확인용 임시 조작판 */
-.dev-toolbar {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  display: flex;
-  gap: 8px;
-}
-
-.dev-toolbar button {
-  padding: 6px 12px;
-  border: 1px solid #2f4f70;
-  border-radius: 4px;
-  background: rgba(8, 16, 30, 0.7);
-  color: #cfe2f5;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.dev-toolbar button:hover {
-  border-color: #4a7fb5;
-}
-
 /* ── 시간 제어 패널 ─────────────────────────────────────────────── */
 
 .time-panel {
@@ -335,11 +311,29 @@ body,
   color: #fff;
 }
 
-@media (max-width: 768px) {
-  .time-jog {
-    min-width: 220px;
+/* 태블릿 세로: 한 줄을 유지하도록 조그 슬라이더와 여백을 줄인다 */
+@media (max-width: 900px) {
+  .time-panel {
+    bottom: 12px;
+    gap: 6px;
   }
 
+  .time-year {
+    font-size: 28px;
+  }
+
+  .time-block {
+    padding: 6px 12px;
+  }
+
+  .time-jog {
+    min-width: 200px;
+    padding: 4px 16px 6px;
+  }
+}
+
+/* 휴대폰: 두 줄로 */
+@media (max-width: 600px) {
   .time-blocks {
     flex-wrap: wrap;
     justify-content: center;
@@ -350,16 +344,6 @@ body,
 .time-block button,
 .time-jog-head span {
   white-space: nowrap;
-}
-
-.dev-toolbar select {
-  padding: 6px 8px;
-  border: 1px solid #2f4f70;
-  border-radius: 4px;
-  background: rgba(8, 16, 30, 0.9);
-  color: #cfe2f5;
-  font: inherit;
-  font-size: 13px;
 }
 
 /* 텍스처 불러오기 진행률 */
@@ -375,24 +359,6 @@ body,
   color: #cfe2f5;
   font-size: 13px;
   pointer-events: none;
-}
-
-/* 데이터·텍스처 출처 (CC BY 표기) */
-.credits {
-  position: absolute;
-  right: 12px;
-  bottom: 8px;
-  font-size: 11px;
-  color: #4f6f8f;
-}
-
-.credits a {
-  color: #6f93b8;
-  text-decoration: none;
-}
-
-.credits a:hover {
-  text-decoration: underline;
 }
 
 /* 천체 이름표와 점 마커 */

@@ -1,5 +1,6 @@
+import { PerformanceMonitor } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import FreeFlyControls from '../camera/FreeFlyControls.jsx'
 import OrbitCameraRig from '../camera/OrbitCameraRig.jsx'
 import { attachKeyboard } from '../input/keyboard.js'
@@ -15,6 +16,9 @@ import EclipticGrid from './space/EclipticGrid.jsx'
 
 export default function SolarSystemCanvas() {
   const showGrid = useSimStore((state) => state.showGrid)
+  // 고해상도 화면에서 프레임이 떨어지면 픽셀 비율을 1로 낮추고, 여유가 생기면 되돌린다
+  const maxDpr = typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+  const [dpr, setDpr] = useState(maxDpr)
 
   // 비행·카메라 키 상태 (event.code 기준, 창 포커스를 잃으면 모두 뗌)
   useEffect(() => attachKeyboard(), [])
@@ -26,8 +30,9 @@ export default function SolarSystemCanvas() {
       // 로그 깊이 버퍼라 near·far 비율이 커도 깊이 정밀도가 유지된다.
       camera={{ position: DEFAULT_VIEW.educational, fov: 50, near: 1e-6, far: 1e7 }}
       gl={{ antialias: true, logarithmicDepthBuffer: true }}
-      dpr={[1, 2]}
+      dpr={dpr}
     >
+      <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(maxDpr)} onFallback={() => setDpr(1)} flipflops={3} />
       <color attach="background" args={['#000000']} />
       <OrbitCameraRig />
       <FreeFlyControls />

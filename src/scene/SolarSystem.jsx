@@ -4,6 +4,7 @@ import SimulationDriver from './SimulationDriver.jsx'
 import BodySphere from './bodies/BodySphere.jsx'
 import SunSphere from './bodies/SunSphere.jsx'
 import OrbitPath from './orbits/OrbitPath.jsx'
+import Overlays from './overlays/SightLineOverlay.jsx'
 
 export default function SolarSystem() {
   const showOrbits = useSimStore((state) => state.showOrbits)
@@ -16,6 +17,7 @@ export default function SolarSystem() {
         <BodySphere key={id} id={id} />
       ))}
       {showOrbits && ORBITING_IDS.map((id) => <OrbitPath key={id} id={id} />)}
+      <Overlays />
     </>
   )
 }

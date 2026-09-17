@@ -1,0 +1,71 @@
+import { BODIES, BODY_IDS } from '../../data/bodies.js'
+import { useSimStore } from '../../store/useSimStore.js'
+import { blurOnPointerUp } from '../common/blurOnPointerUp.js'
+
+// 왼쪽 천체 목록. 행성 아래에 위성을 들여 쓴다. 누르면 그 천체로 날아간다.
+
+const GROUPS = [
+  { title: '항성', kind: 'star' },
+  { title: '행성', kind: 'planet' },
+  { title: '왜소행성', kind: 'dwarf' },
+]
+
+const childrenOf = (id) => BODY_IDS.filter((child) => BODIES[child].parent === id)
+
+function Row({ id, depth = 0 }) {
+  const selected = useSimStore((state) => state.selectedId === id)
+  const hovered = useSimStore((state) => state.hoveredId === id)
+  const { goto, setHovered, setSidebarOpen } = useSimStore.getState()
+  const body = BODIES[id]
+  const children = childrenOf(id)
+
+  return (
+    <li>
+      <button
+        type="button"
+        className={`body-row ${selected ? 'is-selected' : ''} ${hovered ? 'is-hovered' : ''}`}
+        style={{ paddingLeft: 10 + depth * 16 }}
+        onClick={() => {
+          goto(id)
+          // 좁은 화면에서는 목록이 정보 패널을 가리므로 고르면 닫는다
+          if (window.matchMedia('(max-width: 900px)').matches) setSidebarOpen(false)
+        }}
+        onPointerEnter={() => setHovered(id)}
+        onPointerLeave={() => setHovered(null)}
+        onPointerUp={blurOnPointerUp}
+        title={`${body.name}(으)로 이동`}
+      >
+        <span className="body-dot" style={{ background: body.color }} />
+        {body.name}
+      </button>
+      {children.length > 0 && (
+        <ul>
+          {children.map((child) => (
+            <Row key={child} id={child} depth={depth + 1} />
+          ))}
+        </ul>
+      )}
+    </li>
+  )
+}
+
+export default function BodyList() {
+  const open = useSimStore((state) => state.sidebarOpen)
+  const touring = useSimStore((state) => state.tour !== null)
+  if (!open || touring) return null
+
+  return (
+    <nav className="body-list" aria-label="천체 목록">
+      {GROUPS.map(({ title, kind }) => (
+        <section key={kind}>
+          <h3>{title}</h3>
+          <ul>
+            {BODY_IDS.filter((id) => BODIES[id].kind === kind).map((id) => (
+              <Row key={id} id={id} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </nav>
+  )
+}

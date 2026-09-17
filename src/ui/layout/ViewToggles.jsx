@@ -1,0 +1,85 @@
+import { useState } from 'react'
+import { useSimStore } from '../../store/useSimStore.js'
+import { blurOnPointerUp } from '../common/blurOnPointerUp.js'
+
+// 표시 설정. 넓은 화면에서는 오른쪽 아래에 늘 보이고, 좁은 화면에서는 "보기" 버튼으로 연다.
+export default function ViewToggles() {
+  const state = useSimStore()
+  const [open, setOpen] = useState(false)
+
+  const toggles = [
+    ['궤도선', state.showOrbits, state.toggleOrbits, 'O'],
+    ['이름', state.showLabels, state.toggleLabels, 'L'],
+    ['별자리', state.showConstellations, state.toggleConstellations, 'K'],
+    ['그리드', state.showGrid, state.toggleGrid, 'B'],
+    ['천구 기준선', state.showCelestialLines, state.toggleCelestialLines, null],
+    ['자전축', state.showAxes, state.toggleAxes, null],
+    ['빛 감쇠', state.realisticLight, state.toggleRealisticLight, null],
+  ]
+
+  return (
+    <div className={`view-toggles ${open ? 'is-open' : ''}`}>
+      <button
+        type="button"
+        className="view-toggles-button bar-button"
+        onClick={() => setOpen(!open)}
+        onPointerUp={blurOnPointerUp}
+        aria-expanded={open}
+      >
+        보기 설정 {open ? '▾' : '▴'}
+      </button>
+      <div className="view-toggles-list">
+        <div className="segmented" role="group" aria-label="스케일">
+          <button
+            type="button"
+            className={state.scaleMode === 'educational' ? 'is-active' : ''}
+            onClick={() => state.setScaleMode('educational')}
+            onPointerUp={blurOnPointerUp}
+            title="거리를 줄이고 천체를 키워 한눈에 보기"
+          >
+            교육용
+          </button>
+          <button
+            type="button"
+            className={state.scaleMode === 'real' ? 'is-active' : ''}
+            onClick={() => state.setScaleMode('real')}
+            onPointerUp={blurOnPointerUp}
+            title="실제 크기와 거리 비율 (1 AU = 1)"
+          >
+            실제 크기
+          </button>
+        </div>
+        {toggles.map(([label, on, toggle, key]) => (
+          <button
+            key={label}
+            type="button"
+            role="switch"
+            aria-checked={on}
+            className={`toggle ${on ? 'is-on' : ''}`}
+            onClick={toggle}
+            onPointerUp={blurOnPointerUp}
+            title={key ? `단축키 ${key}` : undefined}
+          >
+            <span className="toggle-light" aria-hidden="true" />
+            <span className="toggle-label">{label}</span>
+            {key && <kbd>{key}</kbd>}
+          </button>
+        ))}
+        {state.cameraMode === 'fly' && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={state.horizonLock}
+            className={`toggle ${state.horizonLock ? 'is-on' : ''}`}
+            onClick={state.toggleHorizonLock}
+            onPointerUp={blurOnPointerUp}
+            title="끄면 Q/E로 화면을 기울일 수 있는 6DOF 시점"
+          >
+            <span className="toggle-light" aria-hidden="true" />
+            <span className="toggle-label">수평 고정</span>
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

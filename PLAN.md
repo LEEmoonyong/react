@@ -151,6 +151,7 @@ src/
     sceneSpheres.js            # 현재 스케일의 천체 구(중심·반지름) 목록
   input/
     keyboard.js                # KeyboardEvent.code 기반 눌린 키 상태, 입력칸·blur·탭 숨김 처리
+    keymap.js                  # 도움말에 보여 줄 단축키 표
   data/
     bodies.js                  # 물리·궤도·자전·텍스처·색상·라벨 우선순위
     planetElements.js          # JPL Standish Table 1·2a·2b
@@ -173,6 +174,7 @@ src/
     SolarSystem.jsx            # 천체·궤도선 구성
     bodies/  BodySphere.jsx  SunSphere.jsx  BodyAxes.jsx(자전축·적도·본초자오선 표시)
              → 6단계 이후 Planet.jsx  Earth.jsx  Rings.jsx  BodyMarker.jsx
+    overlays/                  # 교육용 오버레이: 역행 시선·하늘 원·자취 (sightline.js는 순수 계산)
     orbits/  OrbitPath.jsx     # 접촉 궤도선(위성은 모행성 중심), 꼬리 페이드(정점 색), 선택·호버 강조
     sky/     SkyDome.jsx  StarField.jsx  ConstellationLines.jsx(이름 포함)
              MilkyWay.jsx  CelestialLines.jsx(황도선·천구 적도)  skyMath.js
@@ -194,17 +196,31 @@ src/
       timeJumps.js             # 달력 기준 빠른 이동, 춘분·하지·추분·동지
       useClock.js              # 시계 구독 훅 (10 Hz)
       useTimeShortcuts.js      # P / [ ] / M / N / T 단축키
-    DevToolbar.jsx             # 임시 조작판 (10단계에 정식 UI로 교체)
+    layout/
+      TopBar.jsx               # 천체 목록 열기, 검색, 궤도/자유 비행, 가이드 투어 메뉴, 도움말, 출처
+      BodyList.jsx             # 왼쪽 천체 목록 (행성 아래 위성)
+      ViewToggles.jsx          # 스케일·궤도선·이름·별자리·그리드 등 (좁은 화면에서는 "보기 설정" 버튼)
+    search/
+      SearchBox.jsx            # 천체 검색 (/)
+      searchBodies.js          # 한글·초성·영어·종류로 찾기
+    help/
+      HelpDialog.jsx           # 사용 안내·단축키 표·투어 목록 (H, 첫 방문 시 자동)
+      AboutDialog.jsx          # 출처(CC BY 표기)와 계산 방식·정확도
+      Dialogs.jsx  useFirstVisitHelp.js
+    tour/TourPanel.jsx         # 가이드 투어 진행 창, 끝나면 표시 설정 복원
+    common/Dialog.jsx          # 가운데 창 (Esc·바깥 클릭으로 닫기)
+    ui.css                     # 10단계 UI 스타일, 좁은 화면·터치 대응
+    FlightHud.jsx              # 자유 비행 HUD
     labels/LabelLayer.jsx      # 천체 이름표·점 마커 (DOM)
     info/
       InfoPanel.jsx            # 선택한 천체 정보, 이동·따라가기, 케플러 계산 과정
       bodyStats.js             # 실시간 거리·속도·주기·기울기, 케플러 계산 단계
       format.js                # 한국어 숫자·거리·시간 표시
     LoadingOverlay.jsx  Credits.jsx
+  tours/
+    tours.js                   # 가이드 투어 3개 (계절, 화성 역행, 달의 위상)
+    tourRunner.js              # 투어 단계 적용 (표시 → 시간 → 오버레이·선택 → 카메라)
   data/bodyInfo.js             # 질량·밀도·중력·기온·위성·설명 (NASA Fact Sheet)
-    InfoPanel.jsx  BodyList.jsx  SearchBox.jsx
-    ToggleBar.jsx  CameraModeSwitch.jsx  Hud.jsx  Crosshair.jsx
-    HelpOverlay.jsx  SettingsPanel.jsx
 public/
   textures/  fonts/            # Pretendard, DSEG7
 scripts/
@@ -622,7 +638,7 @@ useFrame((_, rawDt) => {                         // priority -1: 천체 갱신 �
 
 ### 7.1 텍스처
 
-- 출처: Solar System Scope 텍스처(CC BY 4.0). 화면 오른쪽 아래에 출처를 표시하고 10단계에서 "정보" 창으로 옮깁니다.
+- 출처: Solar System Scope 텍스처(CC BY 4.0). 화면 오른쪽 아래에 짧은 출처와 "출처 전체 보기" 버튼을 두고, 전체 목록은 "출처와 계산 방식" 창(10단계)에 있습니다.
 - **구현(6단계)**: `scripts/fetch-textures.mjs`가 2k 원본을 받아 WebP로 변환합니다(합계 1.55MB).
   GPU 메모리를 아끼려고 지구 낮·밤·구름만 2048px, 나머지는 1024px입니다.
 - 천체별 `map`, 지구는 낮·밤·구름·바다 반사(specular), 토성은 알파 고리 텍스처. 노멀 맵은 쓰지 않아 받지 않았습니다.
@@ -764,7 +780,7 @@ useFrame((_, rawDt) => {                         // priority -1: 천체 갱신 �
 | 7 ✅ | 상호작용과 라벨 | 천체 클릭(선택)·더블클릭(자동 비행), 점 마커, 라벨 겹침·가림 처리, 궤도선 꼬리 페이드·선택 강조, 정보 패널(실시간 값·기본 정보·케플러 계산 과정), 천체 추적, 자동 비행(로그 거리 보간), 단축키 L / G / Esc | 라벨 겹침·가림·화면 반지름·비행 시간 계산 테스트(수성→해왕성 6초 이내); 지구·토성 자동 비행과 추적, 정보 패널 값, 지구 명암 경계·도시 불빛 위치(서경 50도 직하점), 토성 고리 방향 화면 확인. 1년/초 가속 중 추적은 브라우저 창이 가려져 프레임이 느려 화면으로는 확인 못 함 |
 | 8 ✅ | 자유 비행 | `event.code` 키 상태, 포인터 락·우클릭 드래그 시점, 수평 고정/6DOF(Q/E 롤), 거리 비례 속도·관성·X 부스트, 휠·`+`/`-` 속도 단계, 기준 천체 잠금(40R 진입·60R 이탈), 충돌 방지(1.02R), 궤도 ↔ 자유 비행 전환(`V`), 조준점 선택, HUD | 비행 수학·키 입력 테스트; 브라우저에서 프레임을 직접 돌려 전진·시점 회전·롤·태양 표면 앞 정지, 모드 전환 시 튐 없음, 자유 비행 중 천체로 이동, 지구 곁에서 30일/초 가속·180일 점프·태양시 고정 후에도 거리 유지 확인. 실제 마우스·포인터 락·fps는 브라우저 창이 가려져 확인 못 함 (아래 체크리스트 참고) |
 | 9 ✅ | 위성 | 달(`GeoMoon`, 조석 고정, 위상), 갈릴레이 위성 4개(`JupiterMoons`, IAU 자전 모델), 모행성 중심 궤도선, 교육용 위성 거리 압축, 지구–달 질량중심 보정, 위성 라벨 숨김(모행성에 붙어 보일 때)·궤도선 숨김(화면 12px 미만), 정보 패널(모행성까지 거리·근지점/원지점·위상·월령), 자유 비행 위성 기준 잠금(10R 진입·15R 이탈) | Horizons 대비 위치(달 13 km, 갈릴레이 위성 600 km 이내)·속도 테스트; 개기일식 날 삭(2017-08-21, 2024-04-08)과 개기월식 날 망(2025-03-14) 시각에 황경 차 0.3도 이내, 한 달 동안 astronomy-engine 위상과 0.1도·밝은 비율 0.003 이내; 조석 고정 방향 테스트. 화면: 지구에서 본 달이 오른쪽이 밝은 초승달(2026-09-17, 30%), 목성과 네 위성·궤도선·라벨, 정보 패널 값 확인. 교육용 스케일에서는 거리 압축 때문에 화면상 위상이 실제와 수 % 다를 수 있음 |
-| 10 | UI 완성과 교육 기능 | 레이아웃, 검색, 도움말, 가이드 투어, 한글 콘텐츠, 출처 표기, 성능 최적화, 태블릿 대응 | 투어가 끝까지 동작; 중급 노트북 60 fps; 기본 텍스처 GPU 메모리 약 150 MB 미만 |
+| 10 ✅ | UI 완성과 교육 기능 | 위쪽 막대(천체 목록·검색·궤도/자유 비행·투어·도움말·출처), 천체 목록(위성 들여쓰기), 초성 검색(`/`), 보기 설정, 도움말(`H`, 첫 방문 시 자동)·단축키 표, 출처와 계산 방식 창, 가이드 투어 3개(계절·화성 역행·달의 위상)와 역행 시선 오버레이, 투어용 카메라 시점(북쪽 위·태양과 직각·모행성 쪽), 자동 해상도 조절(PerformanceMonitor), 좁은 화면(≤1100·≤900px)·터치 대응, 임시 조작판 제거 (렌즈 플레어는 하지 않음) | 투어 데이터·적용 테스트(세 투어를 처음부터 끝까지 적용, 하지·동지·춘분 날짜, 삭·상현·망 위상 0.5° 이내, 재생 속도가 조그 눈금 값), 역행 자취 테스트(실제 스케일 정지일 2027-01-12·04-03과 2일 이내, 교육용 1월 14일~3월 30일), 검색 테스트, 텍스처 GPU 메모리 약 60 MB(밉맵 포함). 브라우저에서 도움말, 초성 검색→Enter 이동, 세 투어 진행·마치기와 표시 설정 복원, 1280×760·768×1024 배치 확인, 콘솔 오류 없음. 60 fps는 브라우저 창이 가려져 측정 못 함(프레임당 계산 약 1 ms) |
 
 **8단계 자유 비행 체크리스트**
 
