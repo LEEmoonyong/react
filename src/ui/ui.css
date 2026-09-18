@@ -712,17 +712,13 @@ kbd {
     padding: 0 8px;
   }
 
-  .camera-modes .fly-mode {
+  .camera-modes .fly-mode .label-long {
     display: none;
   }
 }
 
-/* 터치 기기: 키보드와 마우스가 필요한 자유 비행은 감춘다 */
+/* 터치 기기: 자유 비행은 터치 조작판(가상 조이스틱)으로 한다 */
 @media (pointer: coarse) {
-  .camera-modes .fly-mode {
-    display: none;
-  }
-
   .body-row,
   .toggle {
     min-height: 36px;
@@ -990,4 +986,195 @@ kbd {
   margin-left: auto;
   color: var(--text-muted);
   font-size: 11px;
+}
+
+/* ── 터치 자유 비행 (17단계) ─────────────────────────────────────── */
+
+.touch-flight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.joystick {
+  position: absolute;
+  left: 28px;
+  bottom: 36px;
+  width: 132px;
+  height: 132px;
+  border: 2px solid rgba(127, 176, 224, 0.55);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(29, 70, 110, 0.35), rgba(9, 20, 36, 0.55));
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  background: rgba(127, 208, 255, 0.75);
+  box-shadow: 0 0 12px rgba(127, 208, 255, 0.5);
+  pointer-events: none;
+}
+
+.touch-buttons {
+  position: absolute;
+  right: 20px;
+  bottom: 36px;
+  display: grid;
+  grid-template-columns: repeat(3, 58px);
+  gap: 8px;
+  justify-items: stretch;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.touch-button {
+  min-height: 48px;
+  border: 1px solid #2f6ea8;
+  border-radius: 10px;
+  background: rgba(9, 20, 36, 0.78);
+  color: #cfe2f5;
+  font: inherit;
+  font-size: 16px;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.touch-button.small-text {
+  font-size: 14px;
+}
+
+.touch-button.is-held {
+  background: rgba(29, 99, 176, 0.85);
+  color: #fff;
+}
+
+.touch-button:disabled {
+  opacity: 0.4;
+}
+
+.touch-speed {
+  color: #8fb4d6;
+  font-size: 12px;
+  text-align: center;
+}
+
+.touch-flight-error {
+  position: absolute;
+  right: 20px;
+  bottom: 8px;
+  color: #e0b26a;
+  font-size: 12px;
+}
+
+/* 고른 천체 표시: 화면 안이면 동그라미, 밖이면 가장자리 화살표 */
+.flight-target {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.flight-target[hidden] {
+  display: none;
+}
+
+.flight-target-arrow {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #7fd0ff;
+  border-radius: 50%;
+}
+
+.flight-target.is-offscreen .flight-target-arrow {
+  border: 0;
+  border-radius: 0;
+  background: #7fd0ff;
+  clip-path: polygon(100% 50%, 0 0, 25% 50%, 0 100%);
+}
+
+.flight-target-label {
+  position: absolute;
+  left: 18px;
+  top: -8px;
+  color: #cfe2f5;
+  font-size: 12px;
+  white-space: nowrap;
+  text-shadow: 0 0 4px #000;
+}
+
+.flight-target.is-offscreen .flight-target-label {
+  left: auto;
+  right: 20px;
+}
+
+/* 터치 비행 중에는 정보 패널을 위쪽으로 줄여 오른쪽 아래 버튼을 가리지 않게 한다 */
+.app.touch-flying .info-panel {
+  bottom: max(190px, calc(100% - 64px - 42vh));
+}
+
+/* 시간 패널(가운데 아래, 약 730px)과 겹치는 너비에서는 조작판을 그 위로 올린다 */
+@media (max-width: 1100px) {
+  .joystick,
+  .touch-buttons {
+    bottom: 196px;
+  }
+
+  .app.touch-flying .info-panel {
+    bottom: 390px;
+  }
+}
+
+/* 좁은 화면: HUD를 줄바꿈 */
+@media (max-width: 900px) {
+  .app.touch-flying .info-panel {
+    top: 124px;
+    bottom: auto;
+    /* 가운데 조준점을 가리지 않도록 화면 위쪽 약 30%만 쓴다 */
+    max-height: min(30vh, calc(100% - 124px - 400px));
+    min-height: 110px;
+  }
+
+  .flight-hud {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 94vw;
+    white-space: normal;
+  }
+
+  .flight-help {
+    display: none;
+  }
+}
+
+/* 휴대폰: 세로로 쌓인 시간 패널이 조작판과 겹치므로 터치 비행 중에는 감춘다 (시간은 계속 흐른다) */
+@media (max-width: 640px) {
+  .app.touch-flying .time-panel {
+    display: none;
+  }
+
+  .app.touch-flying .joystick,
+  .app.touch-flying .touch-buttons {
+    bottom: 28px;
+  }
+
+  .app.touch-flying .flight-hud {
+    top: 100px;
+  }
+
+  .app.touch-flying .info-panel {
+    top: 196px;
+    max-height: min(26vh, calc(100% - 196px - 240px));
+  }
 }

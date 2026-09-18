@@ -3,16 +3,15 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { Vector3 } from 'three'
 import { BODIES } from '../data/bodies.js'
-import { getNearbyStars, isPlanetKey, isStarKey, starSceneRadius, starScenePosition } from '../sim/nearbyStars.js'
-import { planetSceneRadius, planetScenePosition, systemSceneExtent } from '../sim/exoplanetScene.js'
-import { simClock } from '../sim/simClock.js'
-import { galacticDirectionScene, galaxySceneRadius, galaxyScenePosition, isGalaxyKey } from '../sim/galaxyScene.js'
+import { getNearbyStars, isPlanetKey, starSceneRadius } from '../sim/nearbyStars.js'
+import { planetSceneRadius, systemSceneExtent } from '../sim/exoplanetScene.js'
+import { galacticDirectionScene, galaxySceneRadius, isGalaxyKey } from '../sim/galaxyScene.js'
 import { isPressed } from '../input/keyboard.js'
-import { bodyPositions } from '../sim/bodyPositions.js'
 import { DEFAULT_VIEW, sceneRadius } from '../sim/scale.js'
 import { useSimStore } from '../store/useSimStore.js'
 import { axisValue } from './math/flightMath.js'
 import { arrivalDistance, easeInOutCubic, gotoDuration, logLerp } from './math/gotoPath.js'
+import { targetScenePosition } from './targetPosition.js'
 
 // 궤도 모드 카메라: 대상 주위 회전·확대, 천체 추적, 자동 비행(Go-to).
 // 추적은 대상이 움직인 만큼 카메라와 목표점을 함께 옮긴다. 시간을 빠르게 돌려도 대상이 화면 중앙에 남는다.
@@ -22,21 +21,9 @@ const ORBIT_KEY_RATE = 1.2 // 라디안/초
 const ZOOM_KEY_RATE = 1.5 // 거리 비율/초
 const BOOST = 3
 
-const ORIGIN = new Vector3()
-const planetScratch = {}
-// 천체 또는 근처 항성('star:ID')의 씬 위치
+// 천체·근처 항성·외계행성·은하의 씬 위치 (모르면 원점)
 const bodyPosition = (id, out) => {
-  const { scaleMode } = useSimStore.getState()
-  const p =
-    id === 'sun'
-      ? ORIGIN
-      : isStarKey(id)
-        ? starScenePosition(id, scaleMode)
-        : isGalaxyKey(id)
-          ? galaxyScenePosition(scaleMode)
-          : isPlanetKey(id)
-            ? planetScenePosition(id, scaleMode, simClock.jdTT, planetScratch)
-            : bodyPositions.get(id)
+  const p = targetScenePosition(id, useSimStore.getState().scaleMode)
   return p ? out.set(p.x, p.y, p.z) : out.set(0, 0, 0)
 }
 

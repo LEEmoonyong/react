@@ -7,6 +7,8 @@ export const flightState = {
   surfaceDistance: 0,
   speed: 0,
   pointerLocked: false,
+  /** 고른 천체 쪽으로 방향을 돌리는 중 */
+  aiming: false,
 }
 
 const listeners = new Set()

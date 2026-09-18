@@ -1,6 +1,7 @@
 import { PerformanceMonitor } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { useEffect, useState } from 'react'
+import FlightTarget from '../camera/FlightTarget.jsx'
 import FreeFlyControls from '../camera/FreeFlyControls.jsx'
 import GroundViewControls from '../camera/GroundViewControls.jsx'
 import OrbitCameraRig from '../camera/OrbitCameraRig.jsx'
@@ -72,6 +73,7 @@ export default function SolarSystemCanvas() {
           {showNearbyStars && showExoplanets && <ExoplanetSystems />}
           <SolarSystem />
           <LabelProjector />
+          <FlightTarget />
         </>
       )}
       <PostEffects />

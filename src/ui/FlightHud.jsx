@@ -10,6 +10,7 @@ export default function FlightHud() {
   const scaleMode = useSimStore((state) => state.scaleMode)
   const speedLevel = useSimStore((state) => state.speedLevel)
   const horizonLock = useSimStore((state) => state.horizonLock)
+  const touch = useSimStore((state) => state.showTouchControls)
   const flight = useFlightState()
 
   if (cameraMode !== 'fly') return null
@@ -29,7 +30,11 @@ export default function FlightHud() {
 
   return (
     <>
-      {flight.pointerLocked && <div className="crosshair" aria-hidden="true" />}
+      {(flight.pointerLocked || touch) && <div className="crosshair" aria-hidden="true" />}
+      <div id="flight-target" className="flight-target" hidden aria-hidden="true">
+        <span className="flight-target-arrow" />
+        <span className="flight-target-label" />
+      </div>
       <div className="flight-hud">
         <strong>자유 비행</strong>
         <span>기준: {name(flight.referenceId) ?? '태양계'}</span>
@@ -40,14 +45,20 @@ export default function FlightHud() {
           </span>
         )}
         <span>{speedText}</span>
-        <span>{horizonLock ? '수평 고정' : '6DOF'}</span>
+        <span>{flight.aiming ? '조준 중' : horizonLock ? '수평 고정' : '6DOF'}</span>
       </div>
       {lightNote && <div className="flight-note">{lightNote}</div>}
-      {!flight.pointerLocked && (
+      {touch ? (
         <div className="flight-help">
-          화면 클릭: 마우스로 시점 (Esc로 해제) · 우클릭 드래그: 시점 · WASD/방향키: 이동 · Space/Shift(C): 상승/하강 ·
-          X: 부스트 · 휠: 속도 · {horizonLock ? '' : 'Q/E: 롤 · '}V: 궤도 모드
+          조이스틱: 이동 · 화면 끌기: 시점 · 짧게 누르기: 천체 고르기 · 조준: 고른 천체 쪽으로 · ▲▼: 상승/하강 · +−: 속도
         </div>
+      ) : (
+        !flight.pointerLocked && (
+          <div className="flight-help">
+            화면 클릭: 마우스로 시점 (Esc로 해제) · 우클릭 드래그: 시점 · WASD/방향키: 이동 · Space/Shift(C): 상승/하강 ·
+            X: 부스트 · 휠: 속도 · {horizonLock ? '' : 'Q/E: 롤 · '}V: 궤도 모드
+          </div>
+        )
       )}
     </>
   )

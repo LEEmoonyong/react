@@ -2,6 +2,7 @@ import SolarSystemCanvas from './scene/SolarSystemCanvas.jsx'
 import './ui/ui.css'
 import Credits from './ui/Credits.jsx'
 import FlightHud from './ui/FlightHud.jsx'
+import TouchFlightControls from './ui/flight/TouchFlightControls.jsx'
 import LoadingOverlay from './ui/LoadingOverlay.jsx'
 import GroundHud from './ui/ground/GroundHud.jsx'
 import Dialogs from './ui/help/Dialogs.jsx'
@@ -18,9 +19,10 @@ import { useViewShortcuts } from './ui/useViewShortcuts.js'
 export default function App() {
   useViewShortcuts()
   const ground = useSimStore((state) => state.cameraMode === 'ground')
+  const touchFlight = useSimStore((state) => state.cameraMode === 'fly' && state.showTouchControls)
 
   return (
-    <div className="app">
+    <div className={`app ${touchFlight ? 'touch-flying' : ''}`}>
       <SolarSystemCanvas />
       {!ground && <LabelLayer />}
       <TopBar />
@@ -28,6 +30,7 @@ export default function App() {
       <TourPanel />
       <InfoPanel />
       <FlightHud />
+      {touchFlight && <TouchFlightControls />}
       {ground && <GroundHud />}
       <TimePanel />
       <ViewToggles />

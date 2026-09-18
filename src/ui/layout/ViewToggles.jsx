@@ -139,6 +139,20 @@ export default function ViewToggles() {
           <button
             type="button"
             role="switch"
+            aria-checked={state.showTouchControls}
+            className={`toggle ${state.showTouchControls ? 'is-on' : ''}`}
+            onClick={state.toggleTouchControls}
+            onPointerUp={blurOnPointerUp}
+            title="가상 조이스틱과 버튼 (터치 화면)"
+          >
+            <span className="toggle-light" aria-hidden="true" />
+            <span className="toggle-label">터치 조작판</span>
+          </button>
+        )}
+        {state.cameraMode === 'fly' && (
+          <button
+            type="button"
+            role="switch"
             aria-checked={state.horizonLock}
             className={`toggle ${state.horizonLock ? 'is-on' : ''}`}
             onClick={state.toggleHorizonLock}

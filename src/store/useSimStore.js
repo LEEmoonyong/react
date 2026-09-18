@@ -58,6 +58,9 @@ export const useSimStore = create((set) => ({
   /** 자유 비행 시점 방식: true면 수평 고정(롤 없음), false면 6DOF(Q/E 롤) */
   horizonLock: true,
   invertY: false,
+  /** 터치 조작판(가상 조이스틱). 터치 화면이면 처음부터 켠다 */
+  showTouchControls:
+    typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0),
   /** 자유 비행 속도 단계 (휠로 1.25배씩) */
   speedLevel: 1,
 
@@ -93,6 +96,7 @@ export const useSimStore = create((set) => ({
   // V: 궤도 ⇄ 자유 비행. 지표면 관측 중에 누르면 궤도 모드로 돌아간다
   toggleCameraMode: () => set((state) => ({ cameraMode: state.cameraMode === 'orbit' ? 'fly' : 'orbit' })),
   toggleHorizonLock: () => set((state) => ({ horizonLock: !state.horizonLock })),
+  toggleTouchControls: () => set((state) => ({ showTouchControls: !state.showTouchControls })),
   setSpeedLevel: (speedLevel) => set({ speedLevel }),
   // 휠·+/- 키: 한 단계에 ×1.25, 0.001~1000 범위
   stepSpeedLevel: (steps) =>

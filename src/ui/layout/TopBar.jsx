@@ -102,10 +102,10 @@ export default function TopBar() {
             type="button"
             onClick={() => setCameraMode('fly')}
             onPointerUp={blurOnPointerUp}
-            title="WASD와 마우스로 날아다니기 (V)"
+            title="WASD와 마우스, 또는 터치 조이스틱으로 날아다니기 (V)"
             className={`fly-mode ${cameraMode === 'fly' ? 'is-active' : ''}`}
           >
-            자유 비행
+            <span className="label-long">자유 </span>비행
           </button>
           <button
             type="button"
