@@ -1178,3 +1178,131 @@ kbd {
     max-height: min(26vh, calc(100% - 196px - 240px));
   }
 }
+
+/* ── 천문 현상 달력 ───────────────────────────────────────────── */
+
+.events-dialog {
+  width: min(760px, 94vw);
+}
+
+.events-intro {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.events-site {
+  padding: 1px 6px;
+  border: 1px solid #2f6ea8;
+  border-radius: 3px;
+  background: rgba(29, 99, 176, 0.25);
+  color: #cfe2f5;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.events-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.events-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+
+.events-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 2px 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-top: 1px solid #16304d;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.events-row:hover {
+  background: rgba(47, 90, 134, 0.3);
+}
+
+.events-row time {
+  grid-row: span 3;
+  color: #cfe2f5;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.events-row time small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.events-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #9fd0ff;
+}
+
+.events-detail {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.events-visibility {
+  font-size: 12px;
+  color: #c9a24a;
+}
+
+.events-visibility.is-visible {
+  color: #6fcf97;
+}
+
+.events-empty {
+  margin: 16px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.events-more {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.events-more button {
+  padding: 5px 12px;
+  border: 1px solid #2f6ea8;
+  border-radius: 4px;
+  background: rgba(29, 99, 176, 0.3);
+  color: #cfe2f5;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .events-row {
+    grid-template-columns: 1fr;
+  }
+
+  .events-row time {
+    grid-row: auto;
+  }
+}

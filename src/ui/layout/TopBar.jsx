@@ -120,6 +120,15 @@ export default function TopBar() {
         <TourMenu />
         <button
           type="button"
+          className="bar-button"
+          onClick={() => openDialog('events')}
+          onPointerUp={blurOnPointerUp}
+          title="일식·월식, 행성의 충 등 앞으로 일어날 천문 현상"
+        >
+          <span className="label-long">천문 </span>현상
+        </button>
+        <button
+          type="button"
           className="bar-button icon"
           onClick={() => openDialog('help')}
           onPointerUp={blurOnPointerUp}

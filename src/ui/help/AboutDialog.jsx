@@ -60,7 +60,8 @@ export default function AboutDialog() {
             표준 대기(지평선에서 약 34′)로 계산합니다.
           </li>
           <li>
-            정밀 위치·자전·달·갈릴레이 위성: {link('https://github.com/cosinekitty/astronomy', 'Astronomy Engine')}(MIT).
+            정밀 위치·자전·달·갈릴레이 위성, 일식·월식·행성의 충·최대 이각 검색:{' '}
+            {link('https://github.com/cosinekitty/astronomy', 'Astronomy Engine')}(MIT).
           </li>
           <li>자전축 모델: IAU WGCCRE 2015 보고서. 물리량: NASA Planetary Fact Sheet, JPL 위성 물리 상수.</li>
         </ul>
@@ -85,6 +86,11 @@ export default function AboutDialog() {
             <strong>교육용 스케일</strong>은 전체를 한 화면에 담으려고 거리를 제곱근으로 줄이고 천체를 크게 키웠습니다.
             방향과 순서는 맞지만 크기와 거리의 비율은 실제와 다릅니다. <strong>실제 스케일</strong>은 1 AU를 1로 둔 실제
             비율입니다.
+          </li>
+          <li>
+            <strong>천문 현상 달력</strong>의 일식·월식은 Astronomy Engine의 검색 함수로 찾고, 관측지에서 보이는지는 그
+            시각의 달 고도(월식)와 그 지점의 일식 진행(일식)으로 판단합니다. 달과 행성의 근접은 6시간 간격으로 훑어 가장
+            가까워지는 때를 1분 정밀도로 좁힙니다.
           </li>
           <li>
             <strong>외계행성</strong>은 태양계 행성과 같은 케플러 방정식으로 움직입니다. 궤도 기울기는 지구에서 본 하늘
