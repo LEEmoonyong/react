@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { AdditiveBlending, BufferAttribute, BufferGeometry } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Vector3 } from 'three'
 import starData from '../../data/sky/stars.json'
 import fragmentShader from '../shaders/stars.frag.glsl?raw'
 import vertexShader from '../shaders/stars.vert.glsl?raw'
@@ -36,11 +36,25 @@ export default function StarField({ excludeHips = null, fade = null }) {
 
   useEffect(() => () => geometry.dispose(), [geometry])
 
-  const uniforms = useMemo(() => ({ uPixelRatio: { value: pixelRatio }, uFade: { value: 1 } }), [pixelRatio])
+  const uniforms = useMemo(
+    () => ({
+      uPixelRatio: { value: pixelRatio },
+      uFade: { value: 1 },
+      uGround: { value: 0 },
+      uUp: { value: new Vector3(0, 1, 0) },
+      uTime: { value: 0 },
+    }),
+    [pixelRatio],
+  )
 
   // fade는 SkyDome이 프레임마다 바꾸는 값 (재질이 uniforms를 복사하므로 값을 옮겨 적는다)
-  useFrame(() => {
-    if (material.current && fade) material.current.uniforms.uFade.value = fade.value
+  useFrame(({ clock }) => {
+    if (!material.current || !fade) return
+    const u = material.current.uniforms
+    u.uFade.value = fade.value
+    u.uGround.value = fade.ground
+    u.uUp.value.copy(fade.up)
+    u.uTime.value = clock.elapsedTime
   })
 
   return (

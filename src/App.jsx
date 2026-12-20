@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import SolarSystemCanvas from './scene/SolarSystemCanvas.jsx'
 import './ui/ui.css'
 import Credits from './ui/Credits.jsx'
@@ -7,6 +8,7 @@ import LoadingOverlay from './ui/LoadingOverlay.jsx'
 import GroundHud from './ui/ground/GroundHud.jsx'
 import Dialogs from './ui/help/Dialogs.jsx'
 import InfoPanel from './ui/info/InfoPanel.jsx'
+import Intro from './ui/intro/Intro.jsx'
 import LabelLayer from './ui/labels/LabelLayer.jsx'
 import BodyList from './ui/layout/BodyList.jsx'
 import TopBar from './ui/layout/TopBar.jsx'
@@ -18,25 +20,30 @@ import { useViewShortcuts } from './ui/useViewShortcuts.js'
 
 export default function App() {
   useViewShortcuts()
+  const [introOpen, setIntroOpen] = useState(true)
+  const closeIntro = useCallback(() => setIntroOpen(false), [])
   const ground = useSimStore((state) => state.cameraMode === 'ground')
   const touchFlight = useSimStore((state) => state.cameraMode === 'fly' && state.showTouchControls)
 
   return (
-    <div className={`app ${touchFlight ? 'touch-flying' : ''}`}>
-      <SolarSystemCanvas />
-      {!ground && <LabelLayer />}
-      <TopBar />
-      <BodyList />
-      <TourPanel />
-      <InfoPanel />
-      <FlightHud />
-      {touchFlight && <TouchFlightControls />}
-      {ground && <GroundHud />}
-      <TimePanel />
-      <ViewToggles />
-      <LoadingOverlay />
-      <Credits />
-      <Dialogs />
-    </div>
+    <>
+      <div className={`app ${touchFlight ? 'touch-flying' : ''} ${ground ? 'on-ground' : ''}`} inert={introOpen}>
+        <SolarSystemCanvas />
+        {!ground && <LabelLayer />}
+        <TopBar />
+        <BodyList />
+        <TourPanel />
+        <InfoPanel />
+        <FlightHud />
+        {touchFlight && <TouchFlightControls />}
+        {ground && <GroundHud />}
+        <TimePanel />
+        <ViewToggles />
+        {!introOpen && <LoadingOverlay />}
+        <Credits />
+        <Dialogs />
+      </div>
+      {introOpen && <Intro onDone={closeIntro} />}
+    </>
   )
 }

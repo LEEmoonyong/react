@@ -778,6 +778,20 @@ kbd {
 
 /* ── 지표면 관측 ───────────────────────────────────────────────── */
 
+/* 밝은 낮 하늘 위에서도 읽히게 한다 */
+.app.on-ground .time-readout,
+.app.on-ground .credits {
+  color: #fff;
+  text-shadow:
+    0 0 3px rgba(0, 10, 25, 0.9),
+    0 0 12px rgba(0, 10, 25, 0.75);
+}
+
+.app.on-ground .time-readout *,
+.app.on-ground .credits button {
+  color: inherit;
+}
+
 .ground-hud {
   position: absolute;
   top: 60px;
@@ -809,7 +823,7 @@ kbd {
 }
 
 .ground-hud header small {
-  margin-left: 8px;
+  display: block;
   color: var(--text-muted);
 }
 
@@ -1176,6 +1190,13 @@ kbd {
   .app.touch-flying .info-panel {
     top: 196px;
     max-height: min(26vh, calc(100% - 196px - 240px));
+  }
+}
+
+/* 휴대폰: 안내판의 버튼이 오른쪽 위 '보기 설정'에 가리지 않게 그 아래로 내린다 */
+@media (max-width: 640px) {
+  .ground-hud {
+    top: 100px;
   }
 }
 

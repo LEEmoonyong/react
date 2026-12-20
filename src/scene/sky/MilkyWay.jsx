@@ -15,11 +15,14 @@ export default function MilkyWay({ intensity = 0.1, fade = null }) {
       uGalEast: { value: [east.x, east.y, east.z] },
       uIntensity: { value: intensity },
       uFade: { value: 1 },
+      uGround: { value: 0 },
     }
   }, [intensity])
 
   useFrame(() => {
-    if (material.current && fade) material.current.uniforms.uFade.value = fade.value
+    if (!material.current || !fade) return
+    material.current.uniforms.uFade.value = fade.milkyWay
+    material.current.uniforms.uGround.value = fade.ground
   })
 
   return (

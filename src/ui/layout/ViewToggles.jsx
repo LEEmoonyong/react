@@ -2,12 +2,16 @@ import { useState } from 'react'
 import { useSimStore } from '../../store/useSimStore.js'
 import { blurOnPointerUp } from '../common/blurOnPointerUp.js'
 
+const GROUND_TOGGLES = ['별자리', '천구 기준선', '은하 좌표']
+
 // 표시 설정. 넓은 화면에서는 오른쪽 아래에 늘 보이고, 좁은 화면에서는 "보기" 버튼으로 연다.
 export default function ViewToggles() {
   const state = useSimStore()
   const [open, setOpen] = useState(false)
 
-  const toggles = [
+  const inGround = state.cameraMode === 'ground'
+
+  const allToggles = [
     ['궤도선', state.showOrbits, state.toggleOrbits, 'O'],
     ['이름', state.showLabels, state.toggleLabels, 'L'],
     ['별자리', state.showConstellations, state.toggleConstellations, 'K'],
@@ -18,6 +22,9 @@ export default function ViewToggles() {
     ['빛 감쇠', state.realisticLight, state.toggleRealisticLight, null],
   ]
 
+  // 지표면 관측에서는 하늘에 보이는 것만 남긴다
+  const toggles = inGround ? allToggles.filter(([label]) => GROUND_TOGGLES.includes(label)) : allToggles
+
   // 색은 SmallBodyField의 점 색과 같다 (범례 역할)
   const smallBodies = [
     ['소행성대·트로이군', state.showAsteroidBelt, state.toggleAsteroidBelt, '#a8998a'],
@@ -26,6 +33,7 @@ export default function ViewToggles() {
   ]
 
   const ground = [
+    ['산·숲 풍경', state.showLandscape, state.toggleLandscape],
     ['고도·방위 격자', state.showHorizonGrid, state.toggleHorizonGrid],
     ['낮 하늘 (대기)', state.showAtmosphere, state.toggleAtmosphere],
   ]
@@ -50,26 +58,28 @@ export default function ViewToggles() {
         보기 설정 {open ? '▾' : '▴'}
       </button>
       <div className="view-toggles-list">
-        <div className="segmented" role="group" aria-label="스케일">
-          <button
-            type="button"
-            className={state.scaleMode === 'educational' ? 'is-active' : ''}
-            onClick={() => state.setScaleMode('educational')}
-            onPointerUp={blurOnPointerUp}
-            title="거리를 줄이고 천체를 키워 한눈에 보기"
-          >
-            교육용
-          </button>
-          <button
-            type="button"
-            className={state.scaleMode === 'real' ? 'is-active' : ''}
-            onClick={() => state.setScaleMode('real')}
-            onPointerUp={blurOnPointerUp}
-            title="실제 크기와 거리 비율 (1 AU = 1)"
-          >
-            실제 크기
-          </button>
-        </div>
+        {!inGround && (
+          <div className="segmented" role="group" aria-label="스케일">
+            <button
+              type="button"
+              className={state.scaleMode === 'educational' ? 'is-active' : ''}
+              onClick={() => state.setScaleMode('educational')}
+              onPointerUp={blurOnPointerUp}
+              title="거리를 줄이고 천체를 키워 한눈에 보기"
+            >
+              교육용
+            </button>
+            <button
+              type="button"
+              className={state.scaleMode === 'real' ? 'is-active' : ''}
+              onClick={() => state.setScaleMode('real')}
+              onPointerUp={blurOnPointerUp}
+              title="실제 크기와 거리 비율 (1 AU = 1)"
+            >
+              실제 크기
+            </button>
+          </div>
+        )}
         {toggles.map(([label, on, toggle, key]) => (
           <button
             key={label}
@@ -86,22 +96,26 @@ export default function ViewToggles() {
             {key && <kbd>{key}</kbd>}
           </button>
         ))}
-        <span className="toggle-group-title">소천체</span>
-        {smallBodies.map(([label, on, toggle, color]) => (
-          <button
-            key={label}
-            type="button"
-            role="switch"
-            aria-checked={on}
-            className={`toggle ${on ? 'is-on' : ''}`}
-            onClick={toggle}
-            onPointerUp={blurOnPointerUp}
-          >
-            <span className="toggle-light" style={on ? { background: color, boxShadow: `0 0 6px ${color}` } : undefined} />
-            <span className="toggle-label">{label}</span>
-          </button>
-        ))}
-        {state.cameraMode === 'ground' && (
+        {!inGround && (
+          <>
+            <span className="toggle-group-title">소천체</span>
+            {smallBodies.map(([label, on, toggle, color]) => (
+              <button
+                key={label}
+                type="button"
+                role="switch"
+                aria-checked={on}
+                className={`toggle ${on ? 'is-on' : ''}`}
+                onClick={toggle}
+                onPointerUp={blurOnPointerUp}
+              >
+                <span className="toggle-light" style={on ? { background: color, boxShadow: `0 0 6px ${color}` } : undefined} />
+                <span className="toggle-label">{label}</span>
+              </button>
+            ))}
+          </>
+        )}
+        {inGround && (
           <>
             <span className="toggle-group-title">지표면 관측</span>
             {ground.map(([label, on, toggle]) => (
@@ -120,21 +134,25 @@ export default function ViewToggles() {
             ))}
           </>
         )}
-        <span className="toggle-group-title">태양계 밖</span>
-        {outer.map(([label, on, toggle]) => (
-          <button
-            key={label}
-            type="button"
-            role="switch"
-            aria-checked={on}
-            className={`toggle ${on ? 'is-on' : ''}`}
-            onClick={toggle}
-            onPointerUp={blurOnPointerUp}
-          >
-            <span className="toggle-light" aria-hidden="true" />
-            <span className="toggle-label">{label}</span>
-          </button>
-        ))}
+        {!inGround && (
+          <>
+            <span className="toggle-group-title">태양계 밖</span>
+            {outer.map(([label, on, toggle]) => (
+              <button
+                key={label}
+                type="button"
+                role="switch"
+                aria-checked={on}
+                className={`toggle ${on ? 'is-on' : ''}`}
+                onClick={toggle}
+                onPointerUp={blurOnPointerUp}
+              >
+                <span className="toggle-light" aria-hidden="true" />
+                <span className="toggle-label">{label}</span>
+              </button>
+            ))}
+          </>
+        )}
         {state.cameraMode === 'fly' && (
           <button
             type="button"

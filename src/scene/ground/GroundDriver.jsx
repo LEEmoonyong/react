@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo } from 'react'
 import { horizontalPosition, horizontalToScene, makeObserver, skyMatrix } from '../../astro/observer.js'
-import { SKY_OBJECT_IDS, groundState, setSkyRotation } from '../../sim/groundState.js'
+import { SKY_OBJECT_IDS, groundState, moonlight, setSkyRotation } from '../../sim/groundState.js'
 import { simClock } from '../../sim/simClock.js'
 import { useSimStore } from '../../store/useSimStore.js'
 
@@ -22,6 +22,9 @@ export default function GroundDriver() {
     const sun = groundState.horizontal.get('sun')
     groundState.sunAltitude = sun.altitude
     horizontalToScene(sun.altitude, sun.azimuth, groundState.sunDirection)
+    const moon = groundState.horizontal.get('moon')
+    horizontalToScene(moon.altitude, moon.azimuth, groundState.moonDirection)
+    groundState.moonLight = moonlight(groundState.sunDirection, groundState.moonDirection)
   }, -1.5)
 
   return null

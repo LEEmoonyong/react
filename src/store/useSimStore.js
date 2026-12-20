@@ -21,6 +21,7 @@ const DISPLAY_KEYS = [
   'showGalacticGrid',
   'showExoplanets',
   'showHorizonGrid',
+  'showLandscape',
   'showAtmosphere',
   'realisticLight',
 ]
@@ -85,7 +86,9 @@ export const useSimStore = create((set) => ({
 
   /** 지표면 관측: 관측지 { id, name, latitude, longitude, height, timeZone } */
   observerSite: DEFAULT_SITE,
-  showHorizonGrid: true,
+  showHorizonGrid: false,
+  /** 산·숲 풍경. 끄면 평평한 지평선 */
+  showLandscape: true,
   /** 낮 하늘(대기) 표현. 끄면 낮에도 별이 보인다 */
   showAtmosphere: true,
   /** 지표면 관측 시점 이동 요청 { azimuth, altitude, seq } */
@@ -133,6 +136,7 @@ export const useSimStore = create((set) => ({
   setObserverSite: (observerSite) =>
     set(observerSite.timeZone ? { observerSite, timeZone: observerSite.timeZone } : { observerSite }),
   toggleHorizonGrid: () => set((state) => ({ showHorizonGrid: !state.showHorizonGrid })),
+  toggleLandscape: () => set((state) => ({ showLandscape: !state.showLandscape })),
   toggleAtmosphere: () => set((state) => ({ showAtmosphere: !state.showAtmosphere })),
   lookAtSky: (azimuth, altitude) =>
     set((state) => ({ groundLookRequest: { azimuth, altitude, seq: (state.groundLookRequest?.seq ?? 0) + 1 } })),

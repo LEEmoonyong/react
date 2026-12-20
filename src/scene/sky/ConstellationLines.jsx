@@ -9,7 +9,7 @@ const LABEL_RADIUS = SKY_RADIUS * 0.996
 const LABEL_OPACITY = { 1: 0.85, 2: 0.65, 3: 0.5 }
 
 // 88개 별자리 선을 한 번의 draw call로 그리고, 이름은 화면 크기가 일정한 글자로 붙인다.
-export default function ConstellationLines({ showLabels = true }) {
+export default function ConstellationLines({ showLabels = true, strength = 1 }) {
   const geometry = useMemo(() => {
     const vertices = []
     const a = {}
@@ -40,7 +40,7 @@ export default function ConstellationLines({ showLabels = true }) {
   return (
     <>
       <lineSegments geometry={geometry} renderOrder={-9} frustumCulled={false}>
-        <lineBasicMaterial color="#3d7cc9" transparent opacity={0.38} depthWrite={false} />
+        <lineBasicMaterial color="#3d7cc9" transparent opacity={0.38 * strength} depthWrite={false} />
       </lineSegments>
       {showLabels &&
         labels.map(({ id, ko, rank, position }) => (
@@ -50,7 +50,7 @@ export default function ConstellationLines({ showLabels = true }) {
             position={position}
             height={0.018}
             color="#6f9fd0"
-            opacity={LABEL_OPACITY[rank] ?? 0.5}
+            opacity={(LABEL_OPACITY[rank] ?? 0.5) * strength}
             renderOrder={-8}
           />
         ))}
