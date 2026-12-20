@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { checkRow, chosenValue } from '../../lab/blueprint.js'
+import { BLUEPRINT_PAYLOAD, checkRow, chosenValue } from '../../lab/blueprint.js'
 import { DESTINATIONS, ENGINES, LANDINGS, LAUNCH_SITES, MATERIALS, MISSION_TYPES, CRAFT_ENGINES, HEAT_SHIELDS, POWERS, SHIELDS, BOOSTERS } from '../../lab/parts.js'
 import { dateText, durationText } from './labFormat.js'
 
@@ -29,9 +29,27 @@ function adviceText(row) {
   return `${min} 이상 ${max} 이하`
 }
 
-const MARKS = { good: ['✓', '알맞음'], off: ['!', '범위를 벗어남'], empty: ['·', '아직 고르지 않음'] }
+const kilograms = (value) => `${value.toLocaleString('ko-KR')} kg`
 
-export default function Blueprint({ design, blueprint, step, onFill }) {
+/** 탑재량은 로켓을 그 무게에 맞춰 키우므로 범위 대신, 이 임무의 한계와 현실적인지를 보여 준다 */
+function PayloadRow({ design, limit, advice }) {
+  const state = design.payload === null ? 'empty' : advice?.heavy ? 'heavy' : 'good'
+  return (
+    <li className={`is-${state}`}>
+      <i title={MARKS[state][1]} aria-label={MARKS[state][1]}>{MARKS[state][0]}</i>
+      <span>탑재량</span>
+      <b>
+        {limit === null ? '최대 무게 계산 중…' : `최대 ${kilograms(limit)}`}
+        {state === 'heavy' && <small>가능하지만 현실에서는 무리한 무게</small>}
+        <em>아래는 {kilograms(design.payload ?? BLUEPRINT_PAYLOAD)}에 맞춘 값입니다</em>
+      </b>
+    </li>
+  )
+}
+
+const MARKS = { heavy: ['!', '현실에서는 무리한 무게'], good: ['✓', '알맞음'], off: ['!', '범위를 벗어남'], empty: ['·', '아직 고르지 않음'] }
+
+export default function Blueprint({ design, blueprint, limit, advice, step, onFill }) {
   const list = useRef(null)
   // 지금 단계의 추천이 바로 보이게 한다
   useEffect(() => {
@@ -60,7 +78,7 @@ export default function Blueprint({ design, blueprint, step, onFill }) {
     return (
       <section className="lab-blueprint is-empty" aria-label="추천 설계도">
         <h3>추천 설계도 · {goal}</h3>
-        <p>이 탑재량으로는 성공할 만한 방법을 찾지 못했습니다. 탑재량을 줄이거나 다른 임무를 골라 보세요.</p>
+        <p>이 탑재량으로는 성공할 만한 방법을 찾지 못했습니다. {limit === null ? '탑재량을 줄이거나 다른 임무를 골라 보세요.' : `이 임무에는 최대 ${kilograms(limit)}까지 실을 수 있습니다.`}</p>
       </section>
     )
   }
@@ -79,6 +97,7 @@ export default function Blueprint({ design, blueprint, step, onFill }) {
             <h4>{name}</h4>
             <ul>
               {blueprint.rows.filter((row) => row.step === id).map((row) => {
+                if (row.id === 'payload') return <PayloadRow key={row.id} design={design} limit={limit} advice={advice} />
                 const state = checkRow(design, row)
                 return (
                   <li key={row.id} className={`is-${state}`}>

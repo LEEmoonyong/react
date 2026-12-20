@@ -290,6 +290,46 @@
   color: #ff8a65;
 }
 
+.lab-blueprint li.is-heavy i {
+  color: #f2b84b;
+}
+
+.lab-blueprint li.is-heavy small {
+  color: #f2c879;
+}
+
+.lab-blueprint li em {
+  display: block;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 400;
+  color: #a5bfd8;
+}
+
+.lab-payload {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #2b5c8c;
+  border-radius: 4px;
+  background: #0f2742;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.lab-payload p {
+  margin: 2px 0 0;
+}
+
+.lab-payload.is-heavy {
+  border-color: #8a6420;
+  background: #33260f;
+}
+
+.lab-payload.is-over {
+  border-color: #96452f;
+  background: #3a1a14;
+}
+
 .lab-preview.is-ghost canvas {
   filter: grayscale(1);
   opacity: 0.22;

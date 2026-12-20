@@ -20,6 +20,7 @@ const MIXED_TRIES = 60
 const WORTHWHILE = 0.5
 
 export const BLUEPRINT_PAYLOAD = 500
+export const PAYLOAD_RANGE = [50, 5000]
 
 /** ok(value)에서 시작해 limit 쪽으로 ok가 유지되는 끝값 (이분 탐색) */
 function edge(ok, value, limit) {
@@ -58,7 +59,7 @@ function tidy(min, value, max) {
 const cache = new Map()
 
 /**
- * @returns {{design, probability, rows} | null} 방법이 없으면 null.
+ * @returns {{design, probability, rows, liftoffMass} | null} 방법이 없으면 null.
  * rows: { step, id, name, kind: 'range', value, min, max, atMin, atMax, unit } 또는
  *       { step, id, name, kind: 'options', value, ids, names }
  * id는 설계의 항목 이름이고, 단의 항목은 'stage0.prop' 꼴이다.
@@ -72,13 +73,37 @@ export function makeBlueprint(destinationId, mission, payload, startDay) {
   return cache.get(key)
 }
 
+/** 보낼 만한 설계를 찾는다. 여유를 넉넉히 두고 안 되면 기본 여유로 다시 찾는다 */
+function findDesign(destination, mission, payload, startDay, margins = [MARGIN, undefined]) {
+  const goal = { ...DEFAULT_DESIGN, destination, mission, payload }
+  for (const margin of margins) {
+    const found = autoDesign(goal, startDay, margin)
+    if (found && evaluate(found).probability >= WORTHWHILE) return found
+  }
+  return null
+}
+
+/** 로켓을 아무리 키워도 이보다 무거우면 보낼 수 없는 탑재량 (50 kg 단위). 몇 초 걸리므로 화면에서는 worker로 부른다 */
+export function maxPayload(destination, mission, startDay) {
+  const step = 50
+  const ok = (payload) => findDesign(destination, mission, payload, startDay, [undefined]) !== null
+  let good = PAYLOAD_RANGE[0]
+  let bad = PAYLOAD_RANGE[1]
+  if (ok(bad)) return bad
+  while (bad - good > step) {
+    const middle = Math.round((good + bad) / 2 / step) * step
+    if (ok(middle)) good = middle
+    else bad = middle
+  }
+  return good
+}
+
 function compute(destinationId, mission, payload, startDay) {
-  const goal = { ...DEFAULT_DESIGN, destination: destinationId, mission, payload }
-  const design = [MARGIN, undefined].map((margin) => autoDesign(goal, startDay, margin)).find((found) => found && evaluate(found).probability >= WORTHWHILE)
+  const design = findDesign(destinationId, mission, payload, startDay)
   if (!design) return null
   const destination = DESTINATIONS[destinationId]
   const plan = planFlight(design)
-  const { probability } = evaluate(design, {}, plan)
+  const { probability, rocket } = evaluate(design, {}, plan)
   const enough = probability - TOLERANCE
   const samePlan = (changes) => evaluate({ ...design, ...changes }, {}, plan).probability >= enough
   const newPlan = (changes) => evaluate({ ...design, ...changes }).probability >= enough
@@ -97,7 +122,7 @@ function compute(destinationId, mission, payload, startDay) {
   }
   const withStage = (index, changes) => ({ stages: design.stages.map((stage, i) => (i === index ? { ...stage, ...changes } : stage)) })
 
-  range('goal', 'payload', '탑재량', design.payload, [50, 5000], (value) => samePlan({ payload: value }), { unit: 'kg' })
+  range('goal', 'payload', '탑재량', design.payload, PAYLOAD_RANGE, (value) => samePlan({ payload: value }), { unit: 'kg' })
 
   const { days } = launchOpportunities(destinationId, mission, startDay)
   range('launch', 'launchDay', '발사일', design.launchDay, [startDay, Math.max(days.at(-1), design.launchDay)], (value) => newPlan({ launchDay: value }), { by: 1 })
@@ -127,7 +152,7 @@ function compute(destinationId, mission, payload, startDay) {
     ...(samePlan({ redundancy: false }) ? { ids: [true, false], names: ['두 벌씩', '한 벌만'], all: true } : { ids: [true], names: ['두 벌씩'] }),
   })
   narrow(design, probability, rows)
-  return { design, probability, rows }
+  return { design, probability, rows, liftoffMass: rocket.liftoffMass }
 }
 
 /** 설계의 한 항목을 바꾼다 (id는 rows의 id와 같은 꼴) */

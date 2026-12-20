@@ -30,6 +30,8 @@ import ShipModel, { CraftModel } from '../../scene/lab/ShipModel.jsx'
 import { useSimStore } from '../../store/useSimStore.js'
 import { formatClock } from '../time/formatDateTime.js'
 import Blueprint from './Blueprint.jsx'
+import { payloadAdvice, REAL_PAYLOADS } from '../../lab/payload.js'
+import { usePayloadLimit } from './usePayloadLimit.js'
 import { Choices, Slider, Stepper } from './controls.jsx'
 import StylePanel from './StylePanel.jsx'
 import { durationText } from './labFormat.js'
@@ -92,6 +94,8 @@ export default function BuildTab() {
   }, [startDay, patchDesign])
 
   const blueprint = useBlueprint(design, startDay)
+  const limit = usePayloadLimit(design.destination, design.mission, startDay)
+  const advice = blueprint && design.payload !== null ? payloadAdvice(design.destination, design.payload, blueprint.liftoffMass) : null
   const missing = useMemo(() => missingParts(design), [design])
   // 아직 고르지 않은 것은 추천값으로 채워 미리보기와 어림 계산에만 쓴다. 성공 확률은 모두 고르기 전까지 0%다.
   const draft = useMemo(() => fillDesign(design, blueprint?.design ?? DEFAULT_DESIGN), [design, blueprint])
@@ -190,7 +194,7 @@ export default function BuildTab() {
       <Scorecard result={estimate} missing={missing} design={design} onFix={fix} onFitAll={fitAll} />
       <div className="lab-left">
         <Preview design={draft} ghost={{ rocket: !design.stages.length, craft: !design.craftEngine }} rocket={shape} step={step} nameMissing={nameMissing && !named} />
-        <Blueprint design={design} blueprint={blueprint} step={step} onFill={fitAll} />
+        <Blueprint design={design} blueprint={blueprint} limit={limit} advice={advice} step={step} onFill={fitAll} />
       </div>
 
       <div className="lab-right">
@@ -216,7 +220,7 @@ export default function BuildTab() {
               {notice.text}
             </p>
           )}
-          {step === 'goal' && <GoalPanel design={design} onGoal={changeGoal} onPatch={patchDesign} onFitAll={fitAll} />}
+          {step === 'goal' && <GoalPanel design={design} blueprint={blueprint} limit={limit} advice={advice} onGoal={changeGoal} onPatch={patchDesign} onFitAll={fitAll} />}
           {step === 'launch' && <LaunchPanel design={design} plan={design.launchDay === null || design.tofDays === null ? null : plan} startDay={startDay} onPatch={patchDesign} />}
           {step === 'rocket' && <RocketPanel design={design} diameter={draft.diameter} result={estimate} experience={experience} onPatch={patchDesign} onFit={fitRocket} />}
           {step === 'craft' && <CraftPanel design={design} result={estimate} rough={missing.length > 0} onPatch={patchDesign} />}
@@ -392,7 +396,26 @@ function Scorecard({ result, missing, design, onFix, onFitAll }) {
 
 const stars = (level) => `난이도 ${'★'.repeat(level)}${'☆'.repeat(5 - level)}`
 
-function GoalPanel({ design, onGoal, onPatch, onFitAll }) {
+/** 고른 탑재량에 얼마나 큰 로켓이 필요하고, 현실에서도 할 만한 무게인지 */
+function PayloadAdvice({ blueprint, limit, advice }) {
+  if (blueprint === null) {
+    return (
+      <div className="lab-payload is-over" role="status">
+        <b>너무 무거워서 보낼 수 없습니다.</b>
+        {limit !== null && <p>이 임무에는 최대 {limit.toLocaleString('ko-KR')} kg까지 실을 수 있습니다.</p>}
+      </div>
+    )
+  }
+  if (!advice) return <div className="lab-payload" role="status">필요한 로켓 크기를 계산하는 중…</div>
+  return (
+    <div className={`lab-payload ${advice.heavy ? 'is-heavy' : ''}`} role="status">
+      <b>필요한 로켓: 이륙 무게 약 {Number(advice.tons.toPrecision(2)).toLocaleString('ko-KR')}톤 · {advice.rocket}</b>
+      {advice.heavy && <p>계산으로는 가능하지만 현실에서는 무리한 무게입니다. {advice.reason}.</p>}
+    </div>
+  )
+}
+
+function GoalPanel({ design, blueprint, limit, advice, onGoal, onPatch, onFitAll }) {
   const destination = DESTINATIONS[design.destination]
   // 안 되는 임무도 숨기지 않고 까닭을 알려 준다
   const missions = list(MISSION_TYPES, ['flyby', 'orbit', 'land']).map((m) =>
@@ -410,9 +433,10 @@ function GoalPanel({ design, onGoal, onPatch, onFitAll }) {
         max={5000}
         log
         unit="kg"
-        hint={`무거울수록 많은 실험을 하지만 로켓이 커집니다. 비교: 뉴호라이즌스 장비 30 kg, 화성 로버 큐리오시티 900 kg, 아폴로 달 착륙선 약 4,900 kg`}
+        hint={`무거울수록 많은 실험을 하지만 로켓이 커집니다.${destination ? ` 실제로 ${destination.name}에 간 ${REAL_PAYLOADS[design.destination].name}: 약 ${REAL_PAYLOADS[design.destination].mass.toLocaleString('ko-KR')} kg` : ''}`}
         onChange={(payload) => onPatch({ payload: Math.round(payload) })}
       />
+      {design.payload !== null && destination && design.mission && <PayloadAdvice blueprint={blueprint} limit={limit} advice={advice} />}
     </>
   )
 }
