@@ -1,5 +1,5 @@
 import { utToTT } from '../../astro/time.js'
-import { rebuild, watchLaunch } from '../../lab/flight.js'
+import { focusShip, rebuild, watchLaunch } from '../../lab/flight.js'
 import { useLabStore } from '../../lab/labStore.js'
 import { missionSummary, missionTimeline } from '../../lab/mission.js'
 import { CRAFT_ENGINES, DESTINATIONS, ENGINES, MATERIALS } from '../../lab/parts.js'
@@ -21,7 +21,7 @@ export default function ShipInfoPanel({ id }) {
   if (!mission) return null
 
   const { design, plan, outcome, revealed, stats } = mission
-  const { clearSelection, goto, setFollowId } = useSimStore.getState()
+  const { clearSelection, setFollowId } = useSimStore.getState()
   const jdTT = utToTT(jdUT)
   const failed = !outcome.success && jdTT >= outcome.endJd
   const state = craftPosition(plan, failed ? outcome.endJd : jdTT)
@@ -45,7 +45,7 @@ export default function ShipInfoPanel({ id }) {
       </header>
       <p className="info-description">{missionSummary(design)}</p>
       <div className="info-actions">
-        <button type="button" onClick={() => goto(id)}>이 우주선으로 이동</button>
+        <button type="button" onClick={() => focusShip(mission, { select: true })}>이 우주선으로 이동</button>
         <button type="button" className={following ? 'is-active' : ''} onClick={() => setFollowId(following ? null : id)}>
           {following ? '따라가는 중' : '따라가기'}
         </button>

@@ -113,9 +113,15 @@ export default function WindowMap({ destination, mission, startDay, launchDay, t
           <span>{dateText(right)}</span>
         </div>
       </div>
-      <p className="window-legend">
-        <i style={{ background: `linear-gradient(90deg, ${RAMP.join(',')})` }} /> 어두움: 연료 많이 듦 · 밝음: 적게 듦. 지도를 눌러 발사일과 비행 기간을 고르세요.
-      </p>
+      <div className="window-legend">
+        <p>
+          <span>연료 많이 듦</span>
+          <i style={{ background: `linear-gradient(90deg, ${RAMP.join(',')})` }} />
+          <span>적게 듦 (쉬움)</span>
+          <span><u />지금 고른 때</span>
+        </p>
+        <p>오른쪽일수록 늦게 출발하고, 위쪽일수록 오래 날아갑니다. <b>하얀 곳을 누르면</b> 작은 로켓으로도 갈 수 있는 날이 골라집니다.</p>
+      </div>
     </div>
   )
 }

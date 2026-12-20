@@ -52,8 +52,11 @@ export function formatDurationSeconds(seconds) {
   const s = Math.round(seconds)
   if (s < 60) return `${s}초`
   if (s < 3600) return `${Math.floor(s / 60)}분 ${s % 60}초`
-  if (s < 86_400) return `${Math.floor(s / 3600)}시간 ${Math.round((s % 3600) / 60)}분`
-  return `${Math.floor(s / 86_400)}일 ${Math.round((s % 86_400) / 3600)}시간`
+  // 작은 단위로 먼저 반올림해 "299일 24시간"처럼 넘치지 않게 한다
+  const minutes = Math.round(s / 60)
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}시간 ${minutes % 60}분`
+  const hours = Math.round(s / 3600)
+  return `${Math.floor(hours / 24)}일 ${hours % 24}시간`
 }
 
 /** 일 → "365.3일 (1.00년)", "88.0일", "1.77일" */

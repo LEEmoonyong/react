@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { Matrix4, Vector3 } from 'three'
 import { eclipticToScene } from '../astro/frames.js'
 import { bodyOrientation } from '../astro/rotation.js'
-import { paceClock } from '../lab/flight.js'
+import { leaveFinishedShip, paceClock } from '../lab/flight.js'
 import { updateShips } from '../lab/shipScene.js'
 import { BODY_IDS } from '../data/bodies.js'
 import { bodyOrientations } from '../sim/bodyOrientations.js'
@@ -22,10 +22,11 @@ export default function SimulationDriver() {
   useFrame((_, delta) => {
     paceClock() // 실험실 우주선의 비행 단계에 맞춘 시간 빠르기
     simClock.advance(Math.min(delta, 0.1)) // 탭 전환 뒤 순간이동 방지
-    const { scaleMode, selectedId, followId } = useSimStore.getState()
+    const { scaleMode } = useSimStore.getState()
 
     updateScenePositions(simClock.jdTT, scaleMode, bodyPositions)
-    updateShips(simClock.jdTT, scaleMode, [selectedId, followId])
+    updateShips(simClock.jdTT, scaleMode, simClock.paused ? 0 : Math.min(delta, 0.1))
+    leaveFinishedShip()
 
     for (const id of BODY_IDS) {
       const { pole, meridian } = bodyOrientation(id, simClock.jdUT)

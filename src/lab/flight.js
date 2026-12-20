@@ -2,9 +2,9 @@ import { SECONDS_PER_DAY } from '../astro/constants.js'
 import { simClock } from '../sim/simClock.js'
 import { sceneDistance } from '../sim/scale.js'
 import { useSimStore } from '../store/useSimStore.js'
-import { engineExperience, SHIP_PREFIX, useLabStore } from './labStore.js'
+import { engineExperience, isShipKey, missionOf, SHIP_PREFIX, useLabStore } from './labStore.js'
 import { applyFix, evaluate, rollOutcome } from './mission.js'
-import { paceRate, shipScenePosition } from './shipScene.js'
+import { paceRate, shipScenePosition, shipStates } from './shipScene.js'
 import { craftPosition, toUT } from './trajectory.js'
 import { norm, sub, unit } from './vec.js'
 
@@ -64,19 +64,32 @@ export function watchLaunch(mission) {
   state.goto(mission.id, { select: false, view: shipView(mission.plan, mission.plan.launchJd) })
 }
 
-/** 도착(또는 실패) 순간으로 건너뛴다 */
+/** 도착(또는 실패) 직전으로 건너뛰어 마지막 순간을 본다 */
 export function skipToResult(mission) {
+  const { plan, outcome } = mission
+  const landing = outcome.success && plan.mission === 'land'
+  // 착륙은 낙하산이 펴질 때부터, 나머지는 카메라가 다가갈 시간만큼 앞에서 시작한다
+  const rate = landing ? 14 : outcome.success ? 60 : 1
+  const before = landing ? 170 : rate * 4
+  useSimStore.getState().closeDialog()
   useLabStore.setState({ activeId: mission.id, autoPace: false })
-  simClock.jumpTo(toUT(mission.outcome.endJd) + 1 / SECONDS_PER_DAY, { pause: false })
-  simClock.setRate(mission.outcome.success && mission.plan.mission === 'orbit' ? paceRate(mission.plan, mission.plan.arriveJd + 1e-5) : 60)
-  focusShip(mission)
+  simClock.jumpTo(toUT(outcome.endJd) - before / SECONDS_PER_DAY, { pause: false })
+  simClock.setRate(rate)
+  const view = shipView(plan, outcome.endJd, landing ? 5.6 : undefined)
+  useSimStore.getState().goto(mission.id, { select: false, view })
 }
 
-/** 우주선 곁으로 간다. 실패한 우주선이면 사라진 자리로 */
-export function focusShip(mission) {
-  const { goto } = useSimStore.getState()
-  const { success, endJd } = mission.outcome
-  goto(mission.id, { select: false, view: shipView(mission.plan, success ? simClock.jdTT : Math.min(simClock.jdTT, endJd)) })
+/**
+ * 날고 있는 우주선 곁으로 간다.
+ * 시간이 너무 빠르면 다가가는 동안 여행이 끝나 버리므로, 단계에 맞는 빠르기로 늦춘다.
+ */
+export function focusShip(mission, { select = false } = {}) {
+  const jd = Math.min(simClock.jdTT, mission.outcome.endJd)
+  if (!simClock.paused && !simClock.live && Math.abs(simClock.rate) > paceRate(mission.plan, jd)) {
+    lastPaced = null
+    useLabStore.setState({ activeId: mission.id, autoPace: true })
+  }
+  useSimStore.getState().goto(mission.id, { select, view: shipView(mission.plan, jd) })
 }
 
 /** 출발지와 목적지, 비행 경로 전체가 보이게 물러난다 */
@@ -91,15 +104,28 @@ export function showWholePath(mission) {
   goto(moon ? 'earth' : 'sun', { select: false, view: { from: 'north', elevationDeg: 60, distance: size * 2.9 } })
 }
 
-/** 기록에서 성공한 우주선을 보러 간다 */
-export function visitShip(mission) {
-  useSimStore.getState().closeDialog()
-  if (simClock.jdTT < mission.outcome.endJd) {
-    skipToResult(mission)
-    return
+/** 임무를 마친 우주선이 사라지면, 따라가던 카메라를 가까운 천체로 넘긴다 (SimulationDriver가 매 프레임 부른다) */
+export function leaveFinishedShip() {
+  const { followId, selectedId, goto, clearSelection, setFollowId } = useSimStore.getState()
+  const gone = (id) => {
+    if (!isShipKey(id)) return false
+    const mission = missionOf(id)
+    const state = shipStates.get(id)
+    return !mission || !state || (simClock.jdTT >= mission.outcome.endJd && !state.present)
   }
-  useLabStore.getState().setActive(null)
-  useSimStore.getState().goto(mission.id, { view: shipView(mission.plan, simClock.jdTT) })
+  const following = gone(followId)
+  if (!following && !gone(selectedId)) return
+  const mission = missionOf(followId)
+  if (gone(selectedId)) clearSelection()
+  if (!following) return
+  setFollowId(null)
+  if (!mission) return
+  const { plan, outcome } = mission
+  const finished = simClock.jdTT >= outcome.endJd
+  const last = craftPosition(plan, Math.min(simClock.jdTT, outcome.endJd))
+  if (outcome.success && finished) goto(plan.destination, { select: false })
+  else if (norm(sub(last.helio, last.earth)) < 6e5) goto('earth', { select: false })
+  // 우주 한가운데에서 사라졌으면 그 자리에 머문다
 }
 
 /** 실험실을 열고 이 설계를 불러온다. fix가 있으면 그 개선을 적용한다 */

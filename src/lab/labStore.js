@@ -33,6 +33,8 @@ export const useLabStore = create((set) => ({
   ...load(),
   /** 비행 안내판이 보여 주는 임무 */
   activeId: null,
+  /** 방금 결과가 드러나 곧 사라질 임무 */
+  leavingId: null,
   /** 시간 흐름을 단계에 맞춰 자동으로 조절 */
   autoPace: false,
   /** 실험실에서 열려 있는 탭 */
@@ -45,7 +47,7 @@ export const useLabStore = create((set) => ({
   addMission: (mission) =>
     set((state) => ({ missions: [mission, ...state.missions].slice(0, MAX_MISSIONS), activeId: mission.id, autoPace: true })),
   reveal: (id) =>
-    set((state) => ({ missions: state.missions.map((m) => (m.id === id && !m.revealed ? { ...m, revealed: true } : m)) })),
+    set((state) => ({ leavingId: id, missions: state.missions.map((m) => (m.id === id && !m.revealed ? { ...m, revealed: true } : m)) })),
   removeMission: (id) =>
     set((state) => ({
       missions: state.missions.filter((m) => m.id !== id),
@@ -81,4 +83,8 @@ export function engineExperience(missions) {
 
 export const SHIP_PREFIX = 'ship:'
 export const isShipKey = (id) => typeof id === 'string' && id.startsWith(SHIP_PREFIX)
+
+/** 씬에 둘 임무인지. 끝난 임무는 다시 보는 중이거나 막 끝났을 때만 나온다 */
+export const onStage = (mission, { activeId, leavingId }) => !mission.revealed || mission.id === activeId || mission.id === leavingId
+
 export const missionOf = (key) => useLabStore.getState().missions.find((m) => m.id === key)

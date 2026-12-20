@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { SECONDS_PER_DAY } from '../../astro/constants.js'
-import { rebuild, visitShip, watchLaunch } from '../../lab/flight.js'
+import { rebuild, skipToResult, watchLaunch } from '../../lab/flight.js'
 import { useLabStore } from '../../lab/labStore.js'
 import { missionSummary } from '../../lab/mission.js'
 import { toUT } from '../../lab/trajectory.js'
@@ -69,7 +69,7 @@ function Record({ mission }) {
           </div>
         )}
         <footer>
-          {state === 'success' && <button type="button" className="is-active" onClick={() => visitShip(mission)}>우주선 보러 가기</button>}
+          {state === 'success' && <button type="button" className="is-active" onClick={() => skipToResult(mission)}>도착 장면 보기</button>}
           {state === 'failure' && (
             <button type="button" className="is-active" onClick={() => rebuild(mission, outcome.risk.fix)}>
               {outcome.risk.fix ? '고쳐서 다시 만들기' : '다시 도전'}

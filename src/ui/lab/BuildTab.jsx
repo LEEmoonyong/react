@@ -5,7 +5,7 @@ import { calendarToJd, jdFromDate, jdToCalendar } from '../../astro/time.js'
 import { launchShip } from '../../lab/flight.js'
 import { engineExperience, useLabStore } from '../../lab/labStore.js'
 import { launchOpportunities } from '../../lab/launchWindows.js'
-import { applyFix, autoDesign, evaluate, recommendedLanding } from '../../lab/mission.js'
+import { applyFix, autoDesign, DEFAULT_DESIGN, evaluate, recommendedLanding } from '../../lab/mission.js'
 import {
   BOOSTERS,
   CRAFT_ENGINES,
@@ -60,6 +60,9 @@ export default function BuildTab() {
   const panel = useRef(null)
   const [startDay] = useState(tomorrow)
   const [notice, setNotice] = useState(null)
+  const [nameMissing, setNameMissing] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
+  const named = design.name.trim() !== ''
 
   // 처음 열었거나 발사일이 지났으면 새 발사 기회를 골라 준다
   useEffect(() => {
@@ -83,7 +86,7 @@ export default function BuildTab() {
   const experience = useMemo(() => engineExperience(missions), [missions])
   const result = useMemo(() => evaluate(design, experience, plan), [design, experience, plan])
 
-  const say = (text) => setNotice({ text, at: Date.now() })
+  const say = (text) => setNotice((previous) => ({ text, at: (previous?.at ?? 0) + 1 }))
 
   /** 목적지나 임무를 바꾸면 발사 기회와 착륙 방식도 그에 맞게 바꾼다 */
   const changeGoal = (changes) => {
@@ -120,7 +123,18 @@ export default function BuildTab() {
 
   const index = STEPS.findIndex((item) => item.id === step)
   const next = STEPS[index + 1]
+  /** 이름이 없으면 이름 칸을 가리키고 멈춘다 */
+  const needName = () => {
+    if (named) return false
+    setNameMissing(true)
+    say('우주선 이름을 먼저 지어 주세요. 로켓 그림 위의 칸에 적으면 됩니다.')
+    panel.current?.scrollTo({ top: 0 })
+    document.querySelector('.lab-name')?.focus()
+    return true
+  }
+
   const move = (to) => {
+    if (to > index && needName()) return
     setStep(STEPS[to].id)
     setReached(Math.max(reached, to))
     setNotice(null)
@@ -129,14 +143,26 @@ export default function BuildTab() {
     if (panel.current?.parentElement && matchMedia('(max-width: 900px)').matches) panel.current.parentElement.scrollIntoView()
   }
 
+  const reset = () => {
+    if (!confirmReset) return setConfirmReset(true)
+    const blank = structuredClone(DEFAULT_DESIGN)
+    setDesign(autoDesign(blank, startDay) ?? blank)
+    setConfirmReset(false)
+    setNameMissing(false)
+    setStep(STEPS[0].id)
+    setReached(0)
+    say('이름, 로켓, 꾸미기까지 모두 처음 상태로 되돌렸습니다. 발사 기록은 그대로 있습니다.')
+  }
+
   const launch = () => {
+    if (needName()) return
     if (!launchShip(design)) say('이 조건으로는 비행 경로를 찾지 못했습니다. 발사일이나 비행 기간을 바꿔 보세요.')
   }
 
   return (
     <div className="lab-build">
       <div className="lab-left">
-        <Preview design={design} rocket={result.rocket} step={step} />
+        <Preview design={design} rocket={result.rocket} step={step} nameMissing={nameMissing && !named} />
         <Scorecard result={result} design={design} onFix={fix} />
       </div>
 
@@ -173,6 +199,9 @@ export default function BuildTab() {
         <footer className="lab-actions">
           {index > 0 && <button type="button" onClick={() => move(index - 1)}>이전</button>}
           <button type="button" onClick={fitAll}>전부 알아서 맞추기</button>
+          <button type="button" className={confirmReset ? 'is-danger' : ''} onBlur={() => setConfirmReset(false)} onClick={reset}>
+            {confirmReset ? '정말 초기화' : '초기화'}
+          </button>
           {next ? (
             <button type="button" className="lab-next" onClick={() => move(index + 1)}>
               다음: {next.name}
@@ -190,7 +219,7 @@ export default function BuildTab() {
 
 // ── 미리보기와 성적표 ─────────────────────────────────────────────────────
 
-function Preview({ design, rocket, step }) {
+function Preview({ design, rocket, step, nameMissing }) {
   const [choice, setChoice] = useState(null)
   const [fire, setFire] = useState(false)
   // 탐사선 단계에서는 탐사선을, 나머지 단계에서는 로켓을 먼저 보여 준다
@@ -210,10 +239,11 @@ function Preview({ design, rocket, step }) {
         <OrbitControls enablePan={false} autoRotate autoRotateSpeed={1.2} minDistance={0.5} maxDistance={3} />
       </Canvas>
       <input
-        className="lab-name"
+        className={`lab-name ${nameMissing ? 'is-missing' : ''}`}
+        aria-invalid={nameMissing}
         value={design.name}
         maxLength={16}
-        placeholder="우주선 이름을 지어 주세요"
+        placeholder="우주선 이름을 지어 주세요 (필수)"
         aria-label="우주선 이름"
         onChange={(event) => patchDesign({ name: event.target.value })}
       />

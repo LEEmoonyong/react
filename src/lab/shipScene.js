@@ -1,7 +1,7 @@
 import { AU_KM, SECONDS_PER_DAY } from '../astro/constants.js'
 import { BODIES } from '../data/bodies.js'
 import { sceneDistance, sceneMoonOffset, sceneRadius, toScene } from '../sim/scale.js'
-import { useLabStore } from './labStore.js'
+import { onStage, useLabStore } from './labStore.js'
 import { shipSceneSize } from './shipSize.js'
 import { flightState } from './stagecraft.js'
 import { ASCENT_SECONDS, craftPosition } from './trajectory.js'
@@ -93,10 +93,26 @@ export function missionPosition({ plan, outcome }, jdTT) {
   return { ...now, helio: add(now.earth, sub(pad.helio, pad.earth)) }
 }
 
-/** 우주선이 화면에 있는 동안인지: 발사 10초 전부터, 실패하면 실패한 순간까지 */
-export function shipVisible(mission, jdTT) {
+/** 임무가 끝난 뒤 마지막 모습(성공한 우주선, 실패한 자리까지의 경로)을 보여 주는 실제 시간 */
+export const LINGER_SECONDS = 8
+
+/** 우주선이 화면에 있는 동안인지: 발사 10초 전부터 임무가 끝날 때까지. 성공하면 끝난 뒤 잠깐(lingering) 더 머문다 */
+export function shipVisible(mission, jdTT, lingering = false) {
   if (jdTT < mission.plan.launchJd - 10 / SECONDS_PER_DAY) return false
-  return mission.outcome.success || jdTT < mission.outcome.endJd
+  return jdTT < mission.outcome.endJd || (mission.outcome.success && lingering)
+}
+
+/**
+ * 임무 id → 끝난 뒤 더 머문 실제 시간(초). 끝나기 전이면 0.
+ * 기록이 없는 채로 끝난 뒤의 시각을 만나면(새로고침 등) 이미 사라진 것으로 본다.
+ */
+const lingered = new Map()
+
+function linger(mission, jdTT, seconds) {
+  const before = lingered.get(mission.id) ?? LINGER_SECONDS
+  const now = jdTT < mission.outcome.endJd ? 0 : Math.min(before + seconds, LINGER_SECONDS)
+  lingered.set(mission.id, now)
+  return now < LINGER_SECONDS
 }
 
 /**
@@ -107,9 +123,9 @@ export const shipStates = new Map()
 
 const anchored = ({ position, anchor }) => (anchor ? sub(position, anchor) : position)
 
-function shipState(mission, jdTT, mode) {
+function shipState(mission, jdTT, mode, present) {
   const { plan } = mission
-  const visible = shipVisible(mission, jdTT)
+  const visible = shipVisible(mission, jdTT, present)
   const jd = visible ? jdTT : Math.min(jdTT, mission.outcome.endJd)
   const now = missionPosition(mission, jd)
   const here = shipScenePosition(plan, now, mode)
@@ -134,6 +150,9 @@ function shipState(mission, jdTT, mode) {
   return {
     id: mission.id,
     visible,
+    /** 경로까지 포함해 아직 화면에 남아 있는지 */
+    present,
+    anchor: here.anchor,
     phase: now.phase,
     position: here.position,
     up,
@@ -143,15 +162,24 @@ function shipState(mission, jdTT, mode) {
   }
 }
 
-/** 화면에 보이거나 카메라가 따라가는 임무의 상태를 새로 계산하고, 결과가 드러날 때가 된 임무를 알린다 */
-export function updateShips(jdTT, mode, selectedIds) {
-  const { missions, activeId, reveal } = useLabStore.getState()
+/**
+ * 씬에 있는 임무의 상태를 새로 계산하고, 결과가 드러날 때가 된 임무를 알린다.
+ * @param seconds 지난 프레임부터 흐른 실제 시간. 시간이 멈춰 있으면 0 (멈춘 동안에는 사라지지 않는다)
+ */
+export function updateShips(jdTT, mode, seconds = 0) {
+  const { missions, reveal } = useLabStore.getState()
   for (const id of shipStates.keys()) if (!missions.some((m) => m.id === id)) shipStates.delete(id)
   for (const mission of missions) {
     if (!mission.revealed && jdTT >= mission.outcome.endJd) reveal(mission.id)
-    const wanted = mission.id === activeId || selectedIds.includes(mission.id) || shipVisible(mission, jdTT)
-    if (wanted) shipStates.set(mission.id, shipState(mission, jdTT, mode))
-    else shipStates.delete(mission.id)
+    const lab = useLabStore.getState()
+    if (!onStage(mission, lab)) {
+      shipStates.delete(mission.id)
+      lingered.delete(mission.id)
+      continue
+    }
+    const present = linger(mission, jdTT, seconds)
+    shipStates.set(mission.id, shipState(mission, jdTT, mode, present))
+    if (!present && lab.leavingId === mission.id) useLabStore.setState({ leavingId: null })
   }
 }
 

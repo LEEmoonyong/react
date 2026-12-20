@@ -2,7 +2,7 @@ import { Html, Line } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AdditiveBlending, CanvasTexture, Color, Quaternion, SRGBColorSpace, Vector3 } from 'three'
-import { useLabStore } from '../../lab/labStore.js'
+import { onStage, useLabStore } from '../../lab/labStore.js'
 import { SECONDS_PER_DAY } from '../../astro/constants.js'
 import { BODIES } from '../../data/bodies.js'
 import { DESTINATIONS, LANDINGS } from '../../lab/parts.js'
@@ -230,22 +230,33 @@ function PathPiece({ piece, color, destination }) {
 }
 
 function ShipPath({ mission }) {
+  const group = useRef(null)
+  useFrame(() => {
+    if (group.current) group.current.visible = shipStates.get(mission.id)?.present ?? false
+  })
   const scaleMode = useSimStore((state) => state.scaleMode)
   const { plan, outcome, revealed, design } = mission
   const pieces = useMemo(() => buildPaths({ plan, outcome, revealed }, scaleMode), [plan, outcome, revealed, scaleMode])
-  return pieces.map((piece, i) => <PathPiece key={i} piece={piece} color={design.style.trail} destination={plan.destination} />)
+  return (
+    <group ref={group}>
+      {pieces.map((piece, i) => (
+        <PathPiece key={i} piece={piece} color={design.style.trail} destination={plan.destination} />
+      ))}
+    </group>
+  )
 }
 
 export default function LabShips() {
   const missions = useLabStore((state) => state.missions)
   const activeId = useLabStore((state) => state.activeId)
   const selectedId = useSimStore((state) => state.selectedId)
-  const shown = missions.filter((m) => DESTINATIONS[m.design.destination])
+  const leavingId = useLabStore((state) => state.leavingId)
+  // 임무가 끝난 우주선은 잠깐 뒤 경로와 함께 사라지고, 실험실 기록에만 남는다
+  const shown = missions.filter((m) => DESTINATIONS[m.design.destination] && onStage(m, { activeId, leavingId }))
   return shown.map((mission) => (
     <group key={mission.id}>
       <Ship mission={mission} selected={mission.id === selectedId || mission.id === activeId} />
-      {/* 끝난 임무의 경로는 골랐을 때만 보인다 */}
-      {(!mission.revealed || mission.id === activeId || mission.id === selectedId) && <ShipPath mission={mission} />}
+      <ShipPath mission={mission} />
     </group>
   ))
 }

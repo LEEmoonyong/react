@@ -26,7 +26,8 @@ const BOOST = 3
 // 천체·근처 항성·외계행성·은하의 씬 위치 (모르면 원점)
 const bodyPosition = (id, out) => {
   const p = targetScenePosition(id, useSimStore.getState().scaleMode)
-  return p ? out.set(p.x, p.y, p.z) : out.set(0, 0, 0)
+  if (p) return out.set(p.x, p.y, p.z)
+  return isShipKey(id) ? out : out.set(0, 0, 0) // 다가가는 중에 사라진 우주선은 마지막 자리로
 }
 
 // 별은 실제 반지름으로는 너무 작아 보이므로 빛 번짐까지 보이도록 반지름의 30배를 기준으로 도착한다
@@ -261,7 +262,9 @@ export default function OrbitCameraRig() {
     const zoom = axisValue(pressed, ['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown'])
     if (azimuth || polar) c.rotate(-azimuth * ORBIT_KEY_RATE * boost * delta, -polar * ORBIT_KEY_RATE * boost * delta, false)
     if (zoom) c.dolly(c.distance * (1 - Math.exp(-zoom * ZOOM_KEY_RATE * boost * delta)), false)
-  }, -1)
+    // 천체 위치 계산(-2) 뒤, CameraControls가 카메라를 옮기기(-1) 전에 목표를 정한다.
+    // 같은 -1이면 CameraControls가 먼저 돌아 카메라가 한 프레임 늦고, 시간이 빠를 때 작은 우주선이 화면 밖으로 나간다.
+  }, -1.5)
 
   return <CameraControls impl={GatedCameraControls} ref={controls} makeDefault minDistance={0} enabled={cameraMode === 'orbit'} />
 }

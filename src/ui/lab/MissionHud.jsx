@@ -78,7 +78,10 @@ export default function MissionHud() {
           <i className="mission-dot" style={{ background: design.style.trail }} />
           <strong>{design.name}</strong>
           <span>{flightEvent(mission, jdTT) ?? PHASES[t.phase]}</span>
-          <button type="button" className="mission-close" onClick={() => setActive(null)} aria-label="안내판 닫기" title="안내판 닫기 (우주선은 계속 날아갑니다)">
+          <button type="button" className="mission-close" onClick={() => {
+            useLabStore.setState({ leavingId: mission.id }) // 다시 보던 임무도 끝까지 날게 둔다
+            setActive(null)
+          }} aria-label="안내판 닫기" title="안내판 닫기 (우주선은 계속 날아갑니다)">
             ✕
           </button>
         </header>
@@ -141,7 +144,7 @@ function ResultCard({ mission, onClose, onRecords }) {
           {when}, {elapsed} 만에 {destination.name} {MISSION_TYPES[plan.mission].verb}했습니다. 성공 확률 {Math.round(probability * 100)}%의 임무였습니다.
         </p>
         <footer>
-          <button type="button" className="is-active" onClick={() => focusShip(mission)}>우주선 보기</button>
+          <button type="button" className="is-active" onClick={() => skipToResult(mission)}>도착 장면 다시 보기</button>
           <button type="button" onClick={onRecords}>실험실 기록 보기</button>
         </footer>
       </section>
