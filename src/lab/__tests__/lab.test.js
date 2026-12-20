@@ -3,7 +3,7 @@ import { GM_SUN_KM3_S2 } from '../../astro/constants.js'
 import { calendarToJd } from '../../astro/time.js'
 import { launchOpportunities } from '../launchWindows.js'
 import { DEFAULT_DESIGN, applyFix, autoDesign, clusterFailure, evaluate, rollOutcome } from '../mission.js'
-import { DESTINATIONS, EARTH } from '../parts.js'
+import { DESTINATIONS, EARTH, MISSION_LIMITS, MISSION_TYPES } from '../parts.js'
 import { craftPosition, planFlight } from '../trajectory.js'
 import { lambert, propagate } from '../twoBody.js'
 import { norm, sub } from '../vec.js'
@@ -157,6 +157,13 @@ describe('임무 평가', () => {
 })
 
 describe('갈 수 없는 설계', () => {
+  it('고를 수 없는 임무에는 모두 까닭이 있다', () => {
+    for (const [id, { missions }] of Object.entries(DESTINATIONS)) {
+      const blocked = Object.keys(MISSION_TYPES).filter((type) => !missions.includes(type))
+      expect(Object.keys(MISSION_LIMITS[id] ?? {}).sort(), id).toEqual(blocked.sort())
+    }
+  })
+
   const day = calendarToJd({ year: 2026, month: 12, day: 21 })
   const { best } = launchOpportunities('ceres', 'land', day)
   const design = { ...DEFAULT_DESIGN, destination: 'ceres', mission: 'land', landing: 'propulsive', launchDay: best.day, tofDays: best.tof }

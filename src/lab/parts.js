@@ -109,6 +109,20 @@ export const DESTINATIONS = {
   pluto: { name: '명왕성', gm: 869.6, radius: 1188.3, gravity: 0.62, sunAU: 36, tof: [3200, 12000], step: 150, window: 400, periapsis: 1.5, apoapsis: 10, missions: ['flyby'], level: 5, note: '뉴호라이즌스는 9년 반 만에 스쳐 지나갔다.' },
 }
 
+/** 목적지에서 고를 수 없는 임무와 그 까닭 */
+const NO_GROUND = '단단한 땅이 없다. 기체 속으로 가라앉다가 압력과 열에 부서진다.'
+export const MISSION_LIMITS = {
+  mercury: { land: '아주 빠르게 도착하는데 낙하산을 펼 공기가 거의 없다. 아직 무사히 착륙한 탐사선이 없다.' },
+  jupiter: { land: NO_GROUND },
+  saturn: { land: NO_GROUND },
+  uranus: { land: NO_GROUND },
+  neptune: { land: NO_GROUND },
+  pluto: {
+    orbit: '멀어서 아주 빠르게 가야 하는데, 중력이 약해 붙잡아 주지 못한다.',
+    land: '궤도에 들 만큼도 속도를 줄이기 어려워 내려앉을 수 없다.',
+  },
+}
+
 export const MISSION_TYPES = {
   flyby: { name: '근접 통과', verb: '옆을 스쳐 지나며 관측', note: '멈추지 않아 연료가 가장 적게 든다.' },
   orbit: { name: '궤도 진입', verb: '궤도에 진입', note: '도착해서 속도를 줄여 주위를 돈다.' },

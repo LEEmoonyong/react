@@ -17,6 +17,7 @@ import {
   LANDINGS,
   LAUNCH_SITES,
   MATERIALS,
+  MISSION_LIMITS,
   MISSION_TYPES,
   POWERS,
   SHIELDS,
@@ -327,11 +328,15 @@ const stars = (level) => `난이도 ${'★'.repeat(level)}${'☆'.repeat(5 - lev
 
 function GoalPanel({ design, onGoal, onPatch, onFitAll }) {
   const destination = DESTINATIONS[design.destination]
+  // 안 되는 임무도 숨기지 않고 까닭을 알려 준다
+  const missions = list(MISSION_TYPES, ['flyby', 'orbit', 'land']).map((m) =>
+    destination.missions.includes(m.id) ? m : { ...m, disabled: true, meta: `${destination.name}에서는 할 수 없음`, note: MISSION_LIMITS[design.destination][m.id] },
+  )
   return (
     <>
       <p className="lab-lead">어디로, 무엇을 하러 갈까요? 처음이라면 달이나 화성을 고르고 <button type="button" onClick={onFitAll}>전부 알아서 맞추기</button>를 눌러 보세요.</p>
       <Choices label="목적지" options={list(DESTINATIONS).map((d) => ({ ...d, meta: stars(d.level) }))} value={design.destination} onChange={(id) => onGoal({ destination: id })} />
-      <Choices label="임무" options={list(MISSION_TYPES, ['flyby', 'orbit', 'land']).filter((m) => destination.missions.includes(m.id))} value={design.mission} onChange={(id) => onGoal({ mission: id })} />
+      <Choices label="임무" options={missions} value={design.mission} onChange={(id) => onGoal({ mission: id })} />
       <Slider
         label="탑재량 (과학 장비 무게)"
         value={design.payload}
