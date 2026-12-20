@@ -7,7 +7,7 @@ import { DESTINATIONS, EARTH } from '../parts.js'
 import { craftPosition, planFlight } from '../trajectory.js'
 import { lambert, propagate } from '../twoBody.js'
 import { norm, sub } from '../vec.js'
-import { autoSize, rocketStats } from '../vehicle.js'
+import { autoSize, rocketShape, rocketStats } from '../vehicle.js'
 
 const DAY = calendarToJd({ year: 2026, month: 12, day: 20 })
 const design = (changes) => ({ ...structuredClone(DEFAULT_DESIGN), site: 'kennedy', launchDay: DAY, ...changes })
@@ -153,5 +153,24 @@ describe('임무 평가', () => {
       }
     }
     expect(Math.abs(success / 4000 - result.probability)).toBeLessThan(0.03)
+  })
+})
+
+describe('갈 수 없는 설계', () => {
+  const day = calendarToJd({ year: 2026, month: 12, day: 21 })
+  const { best } = launchOpportunities('ceres', 'land', day)
+  const design = { ...DEFAULT_DESIGN, destination: 'ceres', mission: 'land', landing: 'propulsive', launchDay: best.day, tofDays: best.tof }
+
+  it('세레스 착륙을 화학 엔진으로 하면 까닭을 알려 주고, 로켓 모양은 그릴 수 있다', () => {
+    const result = evaluate(design)
+    expect(result.impossible).toContain('세레스')
+    expect(result.rocket).toBeUndefined()
+    expect(rocketShape(design).length).toBeGreaterThan(10)
+  })
+
+  it('자동으로 맞추면 갈 수 있는 설계가 된다', () => {
+    const fixed = evaluate(autoDesign(design, day))
+    expect(fixed.impossible).toBeUndefined()
+    expect(fixed.probability).toBeGreaterThan(0.5)
   })
 })

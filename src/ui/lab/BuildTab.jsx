@@ -23,7 +23,7 @@ import {
   UPPER_STAGE_ENGINES,
 } from '../../lab/parts.js'
 import { planFlight, toUT } from '../../lab/trajectory.js'
-import { autoSize, DIAMETER_LIMITS, engineRoom, STAGE_LIMITS } from '../../lab/vehicle.js'
+import { autoSize, DIAMETER_LIMITS, engineRoom, rocketShape, STAGE_LIMITS } from '../../lab/vehicle.js'
 import ShipModel, { CraftModel } from '../../scene/lab/ShipModel.jsx'
 import { useSimStore } from '../../store/useSimStore.js'
 import { formatClock } from '../time/formatDateTime.js'
@@ -85,6 +85,8 @@ export default function BuildTab() {
   )
   const experience = useMemo(() => engineExperience(missions), [missions])
   const result = useMemo(() => evaluate(design, experience, plan), [design, experience, plan])
+
+  const shape = useMemo(() => result.rocket ?? rocketShape(design), [result, design])
 
   const say = (text) => setNotice((previous) => ({ text, at: (previous?.at ?? 0) + 1 }))
 
@@ -162,8 +164,8 @@ export default function BuildTab() {
   return (
     <div className="lab-build">
       <div className="lab-left">
-        <Preview design={design} rocket={result.rocket} step={step} nameMissing={nameMissing && !named} />
-        <Scorecard result={result} design={design} onFix={fix} />
+        <Preview design={design} rocket={shape} step={step} nameMissing={nameMissing && !named} />
+        <Scorecard result={result} design={design} onFix={fix} onFitAll={fitAll} />
       </div>
 
       <div className="lab-right">
@@ -252,18 +254,27 @@ function Preview({ design, rocket, step, nameMissing }) {
         <button type="button" className={shown === 'craft' ? 'is-active' : ''} onClick={() => setView('craft')}>탐사선</button>
         <button type="button" className={fire ? 'is-active' : ''} aria-pressed={fire} onClick={() => setFire(!fire)}>엔진 점화</button>
       </div>
-      {rocket && shown === 'rocket' && <span className="lab-preview-size">높이 {rocket.length.toFixed(0)} m · 이륙 무게 {tons(rocket.liftoffMass)}</span>}
+      {rocket && shown === 'rocket' && <span className="lab-preview-size">높이 {rocket.length.toFixed(0)} m{rocket.liftoffMass ? ` · 이륙 무게 ${tons(rocket.liftoffMass)}` : ''}</span>}
     </div>
   )
 }
 
 const grade = (p) => (p >= 0.85 ? ['good', '아주 좋음'] : p >= 0.6 ? ['fair', '해 볼 만함'] : p >= 0.25 ? ['poor', '위험함'] : ['bad', '거의 실패'])
 
-function Scorecard({ result, design, onFix }) {
+function Scorecard({ result, design, onFix, onFitAll }) {
   const timeZone = useSimStore((state) => state.timeZone)
   const { plan, rocket, risks, probability, impossible } = result
-  if (!plan) return <div className="lab-score"><p>이 날짜와 비행 기간으로는 갈 수 있는 길이 없습니다.</p></div>
-  if (impossible) return <div className="lab-score is-bad"><p>{impossible}</p></div>
+  if (!plan || impossible) {
+    return (
+      <div className="lab-score is-bad">
+        <div className="lab-impossible">
+          <strong>이대로는 갈 수 없습니다</strong>
+          <p>{plan ? impossible : '이 날짜와 비행 기간으로는 갈 수 있는 길이 없습니다.'}</p>
+          <button type="button" onClick={onFitAll}>갈 수 있게 맞추기</button>
+        </div>
+      </div>
+    )
+  }
   const [tone, word] = grade(probability)
   const arrive = formatClock(toUT(plan.arriveJd), timeZone)
   const top = [...risks].sort((a, b) => b.p - a.p).slice(0, 3)

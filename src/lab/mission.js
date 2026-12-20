@@ -91,7 +91,7 @@ export function evaluate(design, experience = {}, knownPlan = undefined) {
   if (!plan) return { plan: null, probability: 0, risks: [] }
   const destination = DESTINATIONS[design.destination]
   const craft = craftStats(design, plan)
-  if (!craft.feasible) return { plan, craft, probability: 0, risks: [], impossible: '이 탐사선 엔진으로는 도착해서 멈출 만큼의 연료를 실을 수 없습니다. 효율이 높은 엔진을 고르거나 임무를 바꿔 보세요.' }
+  if (!craft.feasible) return { plan, craft, probability: 0, risks: [], impossible: `탐사선의 ${CRAFT_ENGINES[design.craftEngine].name} 엔진으로는 ${destination.name}에서 멈출 수 없습니다. 초속 ${craft.need.toFixed(1)} km를 줄여야 하는데, 그만큼 연료를 실으면 그 연료의 무게 때문에 연료가 끝없이 더 필요해집니다.` }
   const rocket = rocketStats(design, craft.wet, plan)
   const material = MATERIALS[design.material]
   const shield = SHIELDS[design.shield]

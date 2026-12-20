@@ -820,6 +820,22 @@
   color: #ffb59c;
 }
 
+.lab-impossible strong {
+  color: #ffb59c;
+}
+
+.lab-impossible p {
+  margin: 4px 0 10px;
+}
+
+.lab-impossible button {
+  padding: 7px 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: 5px;
+  background: var(--accent);
+  color: #fff;
+}
+
 /* ── 기록 ── */
 
 .records {

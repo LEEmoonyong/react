@@ -222,6 +222,12 @@ export function rocketStats(design, craftWet, plan) {
   }
 }
 
+/** 미리보기용 로켓의 길이. 모양은 탐사선 무게와 상관없으므로 갈 수 없는 설계도 그릴 수 있다 */
+export function rocketShape(design) {
+  const { lengths, fairingLength, length } = rocketStats(design, 1000, { inclination: 0, injectionDv: 0 })
+  return { lengths, fairingLength, length }
+}
+
 // ── 자동 크기 맞춤 ───────────────────────────────────────────────────────
 
 const round3 = (x) => Number(x.toPrecision(3))
