@@ -3,7 +3,7 @@ import { simClock } from '../sim/simClock.js'
 import { sceneDistance } from '../sim/scale.js'
 import { useSimStore } from '../store/useSimStore.js'
 import { engineExperience, isShipKey, missionOf, SHIP_PREFIX, useLabStore } from './labStore.js'
-import { applyFix, evaluate, rollOutcome } from './mission.js'
+import { applyFix, DEFAULT_DESIGN, evaluate, fillDesign, rollOutcome } from './mission.js'
 import { paceRate, shipScenePosition, shipStates } from './shipScene.js'
 import { craftPosition, toUT } from './trajectory.js'
 import { norm, sub, unit } from './vec.js'
@@ -39,7 +39,7 @@ export function launchShip(design) {
   const { lengths, fairingLength, length, liftoffMass, liftoffTwr } = result.rocket
   const mission = {
     id: `${SHIP_PREFIX}${Date.now().toString(36)}`,
-    design: structuredClone({ ...design, name: design.name.trim() || `이름 없는 ${missions.length + 1}호` }),
+    design: structuredClone({ ...fillDesign(design, DEFAULT_DESIGN), name: design.name.trim() || `이름 없는 ${missions.length + 1}호` }),
     plan: result.plan,
     outcome: rollOutcome(result, seed),
     probability: result.probability,

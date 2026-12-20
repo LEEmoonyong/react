@@ -43,6 +43,70 @@ export const DEFAULT_DESIGN = {
   },
 }
 
+/** 아무것도 고르지 않은 설계. 처음 열거나 초기화하면 여기서 시작한다 (꾸미기만 기본값) */
+export const EMPTY_DESIGN = {
+  ...DEFAULT_DESIGN,
+  destination: null,
+  mission: null,
+  site: null,
+  launchDay: null,
+  tofDays: null,
+  payload: null,
+  stages: [],
+  booster: null,
+  boosterCount: 0,
+  material: null,
+  diameter: null,
+  craftEngine: null,
+  power: null,
+  shield: null,
+  redundancy: null,
+  reserve: null,
+  heatShield: null,
+  landing: null,
+}
+
+/** 발사하기 전에 정해야 하는 것: [단계, 항목, 이름] */
+const REQUIRED = [
+  ['goal', 'destination', '목적지'],
+  ['goal', 'mission', '임무'],
+  ['goal', 'payload', '탑재량'],
+  ['launch', 'launchDay', '발사일'],
+  ['launch', 'tofDays', '비행 기간'],
+  ['launch', 'site', '발사장'],
+  ['rocket', 'stages', '로켓 단과 엔진'],
+  ['rocket', 'booster', '보조 로켓'],
+  ['rocket', 'material', '몸체 소재'],
+  ['rocket', 'diameter', '로켓 지름'],
+  ['craft', 'craftEngine', '탐사선 엔진'],
+  ['craft', 'reserve', '예비 연료'],
+  ['craft', 'landing', '착륙 방식'],
+  ['craft', 'heatShield', '열 차폐막'],
+  ['craft', 'power', '전력'],
+  ['craft', 'shield', '충돌·방사선 방호'],
+  ['craft', 'redundancy', '예비 장비'],
+]
+
+/** 아직 고르지 않은 항목. 착륙 방식은 착륙할 때만, 열 차폐막은 공기가 있는 곳에 착륙할 때만 필요하다 */
+export function missingParts(design) {
+  const landing = design.mission === 'land'
+  return REQUIRED.filter(([, key]) => {
+    if (key === 'stages') return design.stages.length === 0
+    if (key === 'landing' && !landing) return false
+    if (key === 'heatShield' && !(landing && DESTINATIONS[design.destination]?.atmosphere)) return false
+    return design[key] === null
+  }).map(([step, key, name]) => ({ step, key, name }))
+}
+
+/** 고르지 않은 항목을 source의 값으로 채운 설계 (미리보기와 어림 계산용) */
+export function fillDesign(design, source) {
+  const filled = { ...design }
+  for (const key of Object.keys(EMPTY_DESIGN)) filled[key] = design[key] ?? source[key]
+  if (!design.stages.length) filled.stages = source.stages
+  if (design.booster === null) filled.boosterCount = source.boosterCount
+  return filled
+}
+
 /** 목적지와 임무에 어울리는 착륙 방식 */
 export function recommendedLanding(design, entryMass = design.payload * 2.2) {
   if (!DESTINATIONS[design.destination].atmosphere) return 'propulsive'
@@ -87,6 +151,8 @@ const shortfall = (margin, sigma) => 1 - normalCdf(margin / sigma)
  * @param [knownPlan] 이미 세운 비행 계획 (같은 조건이면 다시 계산하지 않도록)
  */
 export function evaluate(design, experience = {}, knownPlan = undefined) {
+  const missing = missingParts(design)
+  if (missing.length) return { plan: null, probability: 0, risks: [], missing }
   const plan = knownPlan === undefined ? planFlight(design) : knownPlan
   if (!plan) return { plan: null, probability: 0, risks: [] }
   const destination = DESTINATIONS[design.destination]
@@ -242,7 +308,7 @@ export function applyFix(design, fix) {
 }
 
 /** 목적지와 임무, 탑재량만 남기고 나머지를 모두 알맞게 고른다 */
-export function autoDesign(design, startDay) {
+export function autoDesign(design, startDay, margin) {
   const destination = DESTINATIONS[design.destination]
   const base = structuredClone(design)
   base.redundancy = true
@@ -271,7 +337,7 @@ export function autoDesign(design, startDay) {
       const plan = planFlight(timed)
       if (!plan) continue
       for (const engines of candidates) {
-        const sized = autoSize({ ...timed, stages: engines.map(([engine]) => ({ engine, count: 1, prop: 10 })) }, plan)
+        const sized = autoSize({ ...timed, stages: engines.map(([engine]) => ({ engine, count: 1, prop: 10 })) }, plan, margin)
         if (!sized) continue
         const { probability, rocket } = evaluate(sized, {}, plan)
         const mass = rocket.liftoffMass

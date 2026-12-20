@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { DEFAULT_DESIGN } from './mission.js'
+import { DEFAULT_DESIGN, EMPTY_DESIGN } from './mission.js'
 
 // 만드는 중인 설계와 발사 기록. 브라우저에 저장해 다음에 열어도 남는다.
 
@@ -11,7 +11,9 @@ function load() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
     if (!saved || !Array.isArray(saved.missions)) return {}
     const missions = saved.missions.filter((m) => m?.id && m.design && m.plan && m.outcome)
-    const design = saved.design && {
+    // 예전에는 처음 열 때 설계를 미리 채워 두었다. 이름도 짓지 않은 그런 설계는 버리고 빈 상태에서 시작한다
+    const untouched = !saved.version && !saved.design?.name?.trim()
+    const design = saved.design && !untouched && {
       ...DEFAULT_DESIGN,
       ...saved.design,
       style: { ...DEFAULT_DESIGN.style, ...saved.design.style },
@@ -28,7 +30,7 @@ function load() {
  * revealed는 결과가 드러났는지 (시뮬레이션 시각이 outcome.endJd를 지났는지)
  */
 export const useLabStore = create((set) => ({
-  design: structuredClone(DEFAULT_DESIGN),
+  design: structuredClone(EMPTY_DESIGN),
   missions: [],
   ...load(),
   /** 비행 안내판이 보여 주는 임무 */
@@ -64,7 +66,7 @@ useLabStore.subscribe((state, previous) => {
   saveTimer = setTimeout(() => {
     try {
       const { design, missions } = useLabStore.getState()
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ design, missions }))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, design, missions }))
     } catch {
       // 저장 공간이 없어도 지금 실행 중에는 계속 쓸 수 있다
     }

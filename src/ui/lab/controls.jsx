@@ -26,19 +26,19 @@ export function Choices({ label, options, value, onChange, compact = false }) {
 
 /** log가 참이면 작은 값도 섬세하게 고를 수 있게 로그로 나눈다 */
 export function Slider({ label, value, min, max, step = 1, log = false, unit = '', format, hint, onChange }) {
-  const position = log ? (Math.log(value / min) / Math.log(max / min)) * 1000 : value
+  const empty = value === null // 아직 고르지 않음
+  const position = empty ? (log ? 0 : min) : log ? (Math.log(value / min) / Math.log(max / min)) * 1000 : value
   const change = (raw) => {
     if (!log) return onChange(raw)
     const next = min * (max / min) ** (raw / 1000)
     onChange(Number(next.toPrecision(3)))
   }
   return (
-    <label className="lab-slider">
+    <label className={`lab-slider ${empty ? 'is-unset' : ''}`}>
       <span>
         {label}
         <b>
-          {format ? format(value) : value.toLocaleString('ko-KR')}
-          {unit && ` ${unit}`}
+          {empty ? '정하지 않음' : `${format ? format(value) : value.toLocaleString('ko-KR')}${unit && ` ${unit}`}`}
         </b>
       </span>
       <input
@@ -47,7 +47,8 @@ export function Slider({ label, value, min, max, step = 1, log = false, unit = '
         max={log ? 1000 : max}
         step={log ? 1 : step}
         value={position}
-        aria-valuetext={`${format ? format(value) : value} ${unit}`}
+        aria-valuetext={empty ? '정하지 않음' : `${format ? format(value) : value} ${unit}`}
+        onPointerUp={(event) => empty && change(Number(event.target.value))} // 맨 왼쪽을 누르면 값이 바뀌지 않아 onChange가 오지 않는다
         onChange={(event) => change(Number(event.target.value))}
       />
       {hint && <small>{hint}</small>}
