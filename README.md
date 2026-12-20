@@ -1,34 +1,141 @@
-# 3D 태양계 시뮬레이터
+# 태양계 시뮬레이터
 
-React + Three.js로 만드는 교육용 3D 우주 시뮬레이터입니다. 실제 시각이나 원하는 날짜의
-천체 위치를 보여 주고, 궤도 카메라와 자유 비행으로 태양계를 관찰합니다.
+지금 이 순간의 태양계를 실제 위치 그대로 보여 주는 3D 웹 프로그램입니다. 행성 사이를 직접 날아다니고,
+서울의 밤하늘을 올려다보고, 우주선을 설계해 다른 행성으로 쏘아 올릴 수 있습니다.
 
-전체 설계와 단계별 계획은 [PLAN.md](PLAN.md)에 있습니다.
+**바로 실행하기: https://solar-system-simulator-ebon.vercel.app** (설치 없이 PC와 휴대폰 브라우저에서 열립니다)
 
-## 실행
+![시작 화면](docs/images/start.jpg)
+
+## 주요 기능
+
+### 실제 위치로 움직이는 태양계
+
+행성 8개와 왜소행성, 달과 목성의 위성, 소행성, 혜성, 탐사선이 실제 계산된 자리에 있습니다. 시간을 과거와 미래로
+돌리면 그날의 배치로 움직입니다. 한눈에 보기 좋은 교육용 크기와 실제 비율을 오갈 수 있습니다.
+
+![궤도 화면](docs/images/orbit.jpg)
+
+천체를 누르면 지금의 거리와 속도, 크기, 질량 같은 정보가 나옵니다.
+
+![토성과 정보 패널](docs/images/saturn.jpg)
+
+### 자유 비행
+
+우주선을 몰듯 직접 날아다닙니다. 휴대폰에서는 화면 조이스틱으로 조종합니다.
+
+### 지표면에서 본 하늘
+
+서울을 비롯한 관측지에서 그 시각의 하늘을 봅니다. 해와 달이 뜨고 지는 시각, 떠 있는 행성, 별자리와 은하수,
+노을과 달빛에 밝아지는 하늘까지 나타냅니다.
+
+![서울의 밤하늘](docs/images/sky.jpg)
+
+### 우주선 실험실
+
+1. 목적지 10곳 중 하나와 임무(근접 통과, 궤도 진입, 착륙)를 고릅니다.
+2. 발사일과 발사장, 로켓의 단과 엔진, 탐사선 장비를 정하고 색과 무늬를 꾸밉니다.
+3. 임무에 맞는 **추천 설계도**가 "몇 이상 몇 이하면 좋은지"를 알려 주고, 성공 확률이 바로 계산됩니다.
+4. 발사하면 단 분리부터 도착까지 실제 궤도를 따라 날아갑니다. 실패하면 원인과 고칠 점을 알려 줍니다.
+
+![우주선 실험실](docs/images/lab.jpg)
+![발사 장면](docs/images/launch.jpg)
+
+### 그 밖의 기능
+
+- **가이드 투어**: 계절이 생기는 까닭, 화성의 역행, 달의 모양 변화, 보이저 2호의 여행 등을 화면이 움직이며 설명합니다.
+- **천문 현상**: 앞으로 1년 동안의 일식, 월식, 행성의 충을 찾아 그 시각의 하늘로 이동합니다.
+- **태양계 너머**: 100광년 안의 별 약 4,000개와 외계행성 약 530개, 우리 은하의 모습까지 볼 수 있습니다.
+
+## 조작법
+
+| 하고 싶은 일 | 방법 |
+|---|---|
+| 둘러보기 / 확대·축소 | 화면 끌기 / 휠 |
+| 정보 보기 / 천체로 이동 | 클릭 / 더블클릭 |
+| 천체 검색 | `/` |
+| 궤도 모드 ⇄ 자유 비행 | `V` |
+| 자유 비행 이동 | `W` `A` `S` `D`, 상승 `Space`, 하강 `Shift`, 부스트 `X` |
+| 시간 재생·멈춤 / 느리게·빠르게 | `P` / `[` `]` |
+| 지금 시각으로 돌아오기 | `N` |
+| 전체 단축키 보기 | `H` |
+
+## 어떻게 계산하나요?
+
+- **행성과 달의 위치**: 서기 1000–3000년은 천문 계산 라이브러리 Astronomy Engine으로, 그 밖의 기간은 NASA JPL의
+  평균 궤도 요소로 케플러 방정식을 풀어 구합니다.
+- **우주선의 경로**: 출발 행성과 도착 행성을 정해진 시간에 잇는 궤도(람베르트 문제)를 풀고, 지구 탈출과 도착 구간을
+  이어 붙입니다. 다른 행성의 중력을 빌리는 스윙바이는 넣지 않았습니다.
+- **로켓의 성능**: 치올콥스키 로켓 방정식을 단마다 적용하고 중력과 공기 저항의 손실을 더합니다.
+- **성공 확률**: 발사부터 도착까지 각 위험을 피할 확률을 모두 곱합니다.
+
+계산이 맞는지는 공개된 값과 비교해 확인했습니다. 한국천문연구원이 발표한 2026년 서울의 일출·일몰 시각 144건과
+분 단위로 일치했고, 일식·월식도 발표된 날짜와 비교했습니다.
+
+### 실제와 다른 점
+
+- 교육용 크기에서는 천체를 키우고 거리를 줄였습니다. 방향과 순서는 실제와 같습니다.
+- 엔진 고장이나 유성체 충돌 같은 우연한 사고의 확률은 게임에 맞게 정한 값이며, 충돌은 현실보다 잦습니다.
+- 엔진 성능과 실제 탐사 장비의 무게는 공개된 값을 반올림한 근삿값입니다.
+- 우리 은하는 관측 자료를 바탕으로 그린 개략도입니다.
+
+## 사용한 기술
+
+| 분야 | 기술 |
+|---|---|
+| 화면 | React 19, Vite |
+| 3D 그래픽 | Three.js, React Three Fiber, GLSL 셰이더 |
+| 상태 관리 | Zustand |
+| 천문 계산 | Astronomy Engine과 직접 만든 궤도 계산 코드 |
+| 테스트 / 배포 | Vitest / Vercel |
+
+## 내 컴퓨터에서 실행하기
+
+Node.js 22.12 이상이 필요합니다.
 
 ```bash
+git clone https://github.com/LEEmoonyong/react.git
+cd react
 npm install
 npm run dev
 ```
 
-## 명령
+터미널에 나온 주소(보통 http://localhost:5173)를 브라우저에서 엽니다.
 
 | 명령 | 설명 |
 |---|---|
-| `npm run dev` | 개발 서버 |
-| `npm run build` | 프로덕션 빌드 |
-| `npm test` | 단위 테스트 1회 실행 |
-| `npm run test:watch` | 단위 테스트 감시 모드 |
-| `npm run lint` | oxlint 검사 |
-| `node scripts/fetch-textures.mjs` | Solar System Scope 텍스처를 받아 WebP로 변환해 `public/textures/` 재생성 |
-| `node scripts/fetch-sky-data.mjs` | d3-celestial에서 별·별자리 데이터를 받아 `src/data/sky/` 재생성 |
-| `node scripts/fetch-small-body-elements.mjs` | JPL Horizons에서 왜소행성 궤도 요소를 받아 `src/data/smallBodyElements.js` 재생성 |
+| `npm run build` | 배포용 빌드 |
+| `npm test` | 단위 테스트 실행 |
+| `npm run lint` | 코드 검사 |
 
-## 주요 기술
+천체 자료와 텍스처는 저장소에 들어 있습니다. 다시 받으려면 `scripts/`의 스크립트를 실행합니다.
 
-`three`, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`,
-`zustand`, `astronomy-engine`, `vitest`
+## 폴더 구조
 
-React는 `~19.2.8`로 고정되어 있습니다. `@react-three/fiber` 9.7이 React 19.3 미만만
-지원하기 때문입니다.
+```
+src/
+  astro/    시간, 행성 위치, 궤도 등 천문 계산
+  lab/      우주선 실험실의 궤도, 로켓, 성공 확률 계산
+  scene/    3D 화면 (행성, 궤도선, 하늘, 우주선)
+  camera/   궤도, 자유 비행, 지표면 카메라
+  sim/      시뮬레이션 시각과 천체 배치
+  ui/       버튼, 정보 패널, 창
+  tours/    가이드 투어
+  input/    키보드와 터치 입력
+  data/     천체 자료
+```
+
+자세한 설계 과정은 [PLAN.md](PLAN.md)에 있습니다.
+
+## 자료 출처
+
+| 자료 | 출처 |
+|---|---|
+| 행성·태양·달 텍스처 | [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0, 크기를 줄여 WebP로 변환) |
+| 행성·소천체·탐사선 궤도 | [NASA JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), [Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html) |
+| 별과 별자리 | [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3-Clause) |
+| 가까운 별 | [HYG Database v4.1](https://github.com/astronexus/HYG-Database) (CC BY-SA 4.0, `nearby-stars.json`도 같은 라이선스) |
+| 외계행성 | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) |
+| 천문 계산 | [Astronomy Engine](https://github.com/cosinekitty/astronomy) (MIT) |
+
+전체 출처는 프로그램 오른쪽 위의 `i` 버튼에서 볼 수 있습니다.
