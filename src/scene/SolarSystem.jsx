@@ -4,6 +4,7 @@ import BodySphere from './bodies/BodySphere.jsx'
 import CometTails from './bodies/CometTails.jsx'
 import SpacecraftBody from './bodies/SpacecraftBody.jsx'
 import SunSphere from './bodies/SunSphere.jsx'
+import LabShips from './lab/LabShips.jsx'
 import OrbitPath from './orbits/OrbitPath.jsx'
 import Overlays from './overlays/SightLineOverlay.jsx'
 import Heliosphere from './space/Heliosphere.jsx'
@@ -28,6 +29,7 @@ export default function SolarSystem() {
       {showOrbits && NATURAL_IDS.map((id) => <OrbitPath key={id} id={id} />)}
       {showSpacecraftPaths && <SpacecraftPaths />}
       {showHeliosphere && <Heliosphere />}
+      <LabShips />
       <CometTails />
       <Overlays />
     </>

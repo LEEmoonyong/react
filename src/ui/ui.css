@@ -1327,3 +1327,238 @@ kbd {
     grid-row: auto;
   }
 }
+
+/* ── 실험실 우주선: 이름표, 비행 안내판, 결과 ─────────────────────── */
+
+.lab-button {
+  border-color: #c4552f;
+  color: #ffd9c8;
+}
+
+.ship-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 8px 0 0 12px;
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  text-shadow: 0 0 4px #000, 0 0 8px #000;
+}
+
+.ship-label i,
+.mission-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.mission-hud {
+  position: absolute;
+  z-index: 2;
+  top: 62px;
+  left: 50%;
+  width: min(560px, calc(100vw - 24px));
+  padding: 12px 16px;
+  transform: translateX(-50%);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: rgba(9, 20, 36, 0.86);
+  color: var(--text);
+  font-size: 13px;
+  backdrop-filter: blur(6px);
+}
+
+.mission-hud header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mission-hud header strong {
+  color: #fff;
+  font-size: 15px;
+}
+
+.mission-hud header span {
+  color: #a9cdf0;
+}
+
+.mission-close {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.mission-steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.mission-steps .is-done {
+  color: #fff;
+}
+
+.mission-step-bar {
+  display: block;
+  height: 4px;
+  margin-bottom: 4px;
+  border-radius: 2px;
+  background: #1c3a59;
+}
+
+.mission-step-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: #4a9be8;
+}
+
+.mission-hud dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.mission-hud dt {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.mission-hud dd {
+  margin: 0;
+  color: #fff;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mission-hud footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.mission-hud footer button {
+  padding: 5px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--control-bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mission-hud footer button.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent);
+  color: #fff;
+}
+
+.mission-result h2 {
+  margin: 4px 0;
+  color: #fff;
+  font-size: 20px;
+}
+
+.mission-result p {
+  margin: 4px 0;
+  line-height: 1.6;
+}
+
+.mission-result.is-success {
+  border-color: #3fa36c;
+}
+
+.mission-result.is-failure {
+  border-color: #c1554b;
+}
+
+.mission-hud .mission-badge {
+  color: #6bd79b;
+  font-weight: 600;
+}
+
+.mission-result.is-failure .mission-badge {
+  color: #ff9a90;
+}
+
+.mission-advice b {
+  color: #8fd0ff;
+}
+
+.launch-countdown {
+  position: absolute;
+  z-index: 2;
+  top: 38%;
+  left: 50%;
+  color: #fff;
+  font-size: clamp(80px, 16vw, 180px);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 0 40px rgba(80, 160, 255, 0.7);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: launch-count 1s ease-out both;
+}
+
+.launch-countdown.is-go {
+  font-size: clamp(56px, 10vw, 120px);
+  text-shadow: 0 0 40px rgba(255, 140, 60, 0.9);
+  animation-duration: 2.5s;
+}
+
+@keyframes launch-count {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+
+  60% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch-countdown {
+    transform: translate(-50%, -50%);
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  /* 위쪽 막대가 넘쳐 안 보이므로 보기 설정 옆 빈자리에 둔다 */
+  .top-bar .lab-button {
+    position: fixed;
+    top: 56px;
+    left: 12px;
+    padding: 8px 18px;
+    background: var(--panel-bg, rgba(9, 20, 36, 0.86));
+  }
+
+  .mission-hud {
+    top: 98px;
+    padding: 10px 12px;
+  }
+
+  .mission-hud dd {
+    font-size: 13px;
+  }
+}

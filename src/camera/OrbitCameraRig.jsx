@@ -6,6 +6,8 @@ import { BODIES } from '../data/bodies.js'
 import { getNearbyStars, isPlanetKey, starSceneRadius } from '../sim/nearbyStars.js'
 import { planetSceneRadius, systemSceneExtent } from '../sim/exoplanetScene.js'
 import { galacticDirectionScene, galaxySceneRadius, isGalaxyKey } from '../sim/galaxyScene.js'
+import { isShipKey } from '../lab/labStore.js'
+import { shipSceneSize } from '../lab/shipSize.js'
 import { isPressed } from '../input/keyboard.js'
 import { DEFAULT_VIEW, sceneRadius } from '../sim/scale.js'
 import { useSimStore } from '../store/useSimStore.js'
@@ -118,6 +120,8 @@ export default function OrbitCameraRig() {
       // 고리가 있으면 고리 전체가, 탐사선은 크게 그린 모형이 화면에 들어오도록 한다
       const radius = sceneRadius(body.viewRadiusKm ?? body.radiusKm, mode)
       extent = body.rings ? (radius * body.rings.outerKm) / body.radiusKm : radius
+    } else if (isShipKey(id)) {
+      extent = shipSceneSize(mode)
     } else if (isGalaxyKey(id)) {
       extent = galaxySceneRadius(mode) * 0.5 // 도착 거리(4배)에서 은하 원반이 화면을 거의 채운다
     } else if (isPlanetKey(id)) {

@@ -4,11 +4,13 @@ import { BODIES } from '../../data/bodies.js'
 import { BODY_INFO, KIND_LABEL } from '../../data/bodyInfo.js'
 import { useSimStore } from '../../store/useSimStore.js'
 import { useClock } from '../time/useClock.js'
+import { isShipKey } from '../../lab/labStore.js'
 import { SKY_OBJECT_IDS } from '../../sim/groundState.js'
 import { focusBody } from '../focusBody.js'
 import ObserverRows from './ObserverRows.jsx'
 import { isPlanetKey, isStarKey } from '../../sim/nearbyStars.js'
 import SpacecraftInfo from './SpacecraftInfo.jsx'
+import ShipInfoPanel from './ShipInfoPanel.jsx'
 import StarInfoPanel from './StarInfoPanel.jsx'
 import GalaxyInfoPanel from './GalaxyInfoPanel.jsx'
 import PlanetInfoPanel from './PlanetInfoPanel.jsx'
@@ -53,6 +55,7 @@ export default function InfoPanel() {
   const { jdUT } = useClock() // 초당 약 10번 갱신
 
   if (!selectedId) return null
+  if (isShipKey(selectedId)) return <ShipInfoPanel id={selectedId} />
   if (isStarKey(selectedId)) return <StarInfoPanel starKey={selectedId} />
   if (isGalaxyKey(selectedId)) return <GalaxyInfoPanel />
   if (isPlanetKey(selectedId)) return <PlanetInfoPanel planetKey={selectedId} />

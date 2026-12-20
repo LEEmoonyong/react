@@ -9,6 +9,7 @@ import GroundHud from './ui/ground/GroundHud.jsx'
 import Dialogs from './ui/help/Dialogs.jsx'
 import InfoPanel from './ui/info/InfoPanel.jsx'
 import Intro from './ui/intro/Intro.jsx'
+import MissionHud from './ui/lab/MissionHud.jsx'
 import LabelLayer from './ui/labels/LabelLayer.jsx'
 import BodyList from './ui/layout/BodyList.jsx'
 import TopBar from './ui/layout/TopBar.jsx'
@@ -37,6 +38,7 @@ export default function App() {
         <FlightHud />
         {touchFlight && <TouchFlightControls />}
         {ground && <GroundHud />}
+        <MissionHud />
         <TimePanel />
         <ViewToggles />
         {!introOpen && <LoadingOverlay />}

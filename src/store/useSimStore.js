@@ -74,7 +74,7 @@ export const useSimStore = create((set) => ({
   /** 자동 비행 요청 { id, seq, view }. seq가 바뀔 때마다 비행을 새로 시작한다 (view는 OrbitCameraRig 참고) */
   gotoRequest: null,
 
-  /** 열린 대화 상자: 'help' | 'about' | 'site' | 'events' | null */
+  /** 열린 대화 상자: 'help' | 'about' | 'site' | 'events' | 'lab' | null */
   dialog: null,
   searchOpen: false,
   /** 왼쪽 천체 목록. 좁은 화면(태블릿 세로 등)에서는 닫힌 채로 시작한다 */

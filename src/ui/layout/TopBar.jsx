@@ -120,6 +120,15 @@ export default function TopBar() {
         <TourMenu />
         <button
           type="button"
+          className="bar-button lab-button"
+          onClick={() => openDialog('lab')}
+          onPointerUp={blurOnPointerUp}
+          title="나만의 우주선을 만들어 지구에서 발사하기"
+        >
+          실험실
+        </button>
+        <button
+          type="button"
           className="bar-button"
           onClick={() => openDialog('events')}
           onPointerUp={blurOnPointerUp}

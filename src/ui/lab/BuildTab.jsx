@@ -1,0 +1,525 @@
+import { OrbitControls } from '@react-three/drei'
+import { Canvas } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { calendarToJd, jdFromDate, jdToCalendar } from '../../astro/time.js'
+import { launchShip } from '../../lab/flight.js'
+import { engineExperience, useLabStore } from '../../lab/labStore.js'
+import { launchOpportunities } from '../../lab/launchWindows.js'
+import { applyFix, autoDesign, evaluate, recommendedLanding } from '../../lab/mission.js'
+import {
+  BOOSTERS,
+  CRAFT_ENGINES,
+  DESTINATIONS,
+  ENGINES,
+  FIRST_STAGE_ENGINES,
+  FUELS,
+  HEAT_SHIELDS,
+  LANDINGS,
+  LAUNCH_SITES,
+  MATERIALS,
+  MISSION_TYPES,
+  POWERS,
+  SHIELDS,
+  UPPER_STAGE_ENGINES,
+} from '../../lab/parts.js'
+import { planFlight, toUT } from '../../lab/trajectory.js'
+import { autoSize, DIAMETER_LIMITS, engineRoom, STAGE_LIMITS } from '../../lab/vehicle.js'
+import ShipModel, { CraftModel } from '../../scene/lab/ShipModel.jsx'
+import { useSimStore } from '../../store/useSimStore.js'
+import { formatClock } from '../time/formatDateTime.js'
+import { Choices, Slider, Stepper } from './controls.jsx'
+import StylePanel from './StylePanel.jsx'
+import { durationText } from './labFormat.js'
+import WindowMap from './WindowMap.jsx'
+
+// 만들기 탭: 왼쪽은 실시간 3D 미리보기와 성적표, 오른쪽은 다섯 단계의 설계.
+
+const STEPS = [
+  { id: 'goal', name: '목적지' },
+  { id: 'launch', name: '발사' },
+  { id: 'rocket', name: '로켓' },
+  { id: 'craft', name: '탐사선' },
+  { id: 'style', name: '꾸미기' },
+]
+
+const list = (table, ids = Object.keys(table)) => ids.map((id) => ({ id, ...table[id] }))
+const tons = (kg) => (kg >= 1e6 ? `${(kg / 1000).toLocaleString('ko-KR', { maximumFractionDigits: 0 })}톤` : kg >= 1e4 ? `${(kg / 1000).toFixed(0)}톤` : `${Math.round(kg).toLocaleString('ko-KR')} kg`)
+
+/**
+ * 실제 오늘의 다음 날 0시(UT). 그 뒤로는 언제든 쏠 수 있다.
+ * 시뮬레이션 시각을 기준으로 하면 한 번 발사할 때마다 발사 기회가 미래로 밀려 같은 조건으로 다시 도전할 수 없다.
+ */
+const tomorrow = () => Math.floor(jdFromDate(new Date()) - 0.5) + 1.5
+
+export default function BuildTab() {
+  const design = useLabStore((state) => state.design)
+  const missions = useLabStore((state) => state.missions)
+  const { setDesign, patchDesign } = useLabStore.getState()
+  const [step, setStep] = useState('goal')
+  const [reached, setReached] = useState(0) // 지금까지 열어 본 가장 뒤 단계
+  const panel = useRef(null)
+  const [startDay] = useState(tomorrow)
+  const [notice, setNotice] = useState(null)
+
+  // 처음 열었거나 발사일이 지났으면 새 발사 기회를 골라 준다
+  useEffect(() => {
+    const current = useLabStore.getState().design
+    if (current.launchDay === null) {
+      const ready = autoDesign(current, startDay)
+      if (ready) setDesign(ready)
+      return
+    }
+    if (current.launchDay < startDay) {
+      const { best } = launchOpportunities(current.destination, current.mission, startDay)
+      if (best) patchDesign({ launchDay: best.day, tofDays: best.tof })
+    }
+  }, [startDay, setDesign, patchDesign])
+
+  const { destination, mission, site, launchDay, tofDays } = design
+  const plan = useMemo(
+    () => (launchDay === null ? null : planFlight({ destination, mission, site, launchDay, tofDays })),
+    [destination, mission, site, launchDay, tofDays],
+  )
+  const experience = useMemo(() => engineExperience(missions), [missions])
+  const result = useMemo(() => evaluate(design, experience, plan), [design, experience, plan])
+
+  const say = (text) => setNotice({ text, at: Date.now() })
+
+  /** 목적지나 임무를 바꾸면 발사 기회와 착륙 방식도 그에 맞게 바꾼다 */
+  const changeGoal = (changes) => {
+    const next = { ...design, ...changes }
+    const { missions: allowed } = DESTINATIONS[next.destination]
+    if (!allowed.includes(next.mission)) next.mission = allowed[0]
+    const { best } = launchOpportunities(next.destination, next.mission, startDay)
+    if (best) Object.assign(next, { launchDay: best.day, tofDays: best.tof })
+    next.landing = recommendedLanding(next)
+    setDesign(next)
+    setNotice(null)
+  }
+
+  const fitRocket = () => {
+    const sized = plan && autoSize(design, plan)
+    if (sized) {
+      setDesign(sized)
+      say('고른 엔진과 소재에 맞춰 추진제, 엔진 수, 지름을 다시 계산했습니다.')
+    } else say('이 엔진 조합으로는 갈 수 없습니다. 단을 늘리거나 탑재량을 줄이거나, 아래 "전부 알아서 맞추기"를 눌러 보세요.')
+  }
+
+  const fitAll = () => {
+    const ready = autoDesign(design, startDay)
+    if (ready) {
+      setDesign(ready)
+      say('목적지와 탑재량에 맞춰 발사일부터 엔진까지 모두 골랐습니다. 이제 마음대로 바꿔 보세요.')
+    } else say('이 탑재량으로는 보낼 방법을 찾지 못했습니다. 탑재량을 줄이거나 다른 임무를 골라 보세요.')
+  }
+
+  const fix = (risk) => {
+    setDesign(applyFix(design, risk.fix))
+    say(`"${risk.title}" 위험을 줄이도록 설계를 고쳤습니다.`)
+  }
+
+  const index = STEPS.findIndex((item) => item.id === step)
+  const next = STEPS[index + 1]
+  const move = (to) => {
+    setStep(STEPS[to].id)
+    setReached(Math.max(reached, to))
+    setNotice(null)
+    panel.current?.scrollTo({ top: 0 })
+    // 좁은 화면에서는 전체가 함께 스크롤된다
+    if (panel.current?.parentElement && matchMedia('(max-width: 900px)').matches) panel.current.parentElement.scrollIntoView()
+  }
+
+  const launch = () => {
+    if (!launchShip(design)) say('이 조건으로는 비행 경로를 찾지 못했습니다. 발사일이나 비행 기간을 바꿔 보세요.')
+  }
+
+  return (
+    <div className="lab-build">
+      <div className="lab-left">
+        <Preview design={design} rocket={result.rocket} step={step} />
+        <Scorecard result={result} design={design} onFix={fix} />
+      </div>
+
+      <div className="lab-right">
+        <nav className="lab-steps" aria-label="설계 단계">
+          {STEPS.map((item, i) => (
+            <button
+              key={item.id}
+              type="button"
+              className={item.id === step ? 'is-active' : ''}
+              aria-current={item.id === step ? 'step' : undefined}
+              disabled={i > reached}
+              title={i > reached ? '앞 단계를 확인하면 열립니다' : undefined}
+              onClick={() => move(i)}
+            >
+              <b>{i < reached && item.id !== step ? '✓' : i + 1}</b> {item.name}
+            </button>
+          ))}
+        </nav>
+
+        <div className="lab-panel" ref={panel}>
+          {notice && (
+            <p className="lab-notice" role="status" key={notice.at}>
+              {notice.text}
+            </p>
+          )}
+          {step === 'goal' && <GoalPanel design={design} onGoal={changeGoal} onPatch={patchDesign} onFitAll={fitAll} />}
+          {step === 'launch' && <LaunchPanel design={design} plan={plan} startDay={startDay} onPatch={patchDesign} />}
+          {step === 'rocket' && <RocketPanel design={design} result={result} experience={experience} onPatch={patchDesign} onFit={fitRocket} />}
+          {step === 'craft' && <CraftPanel design={design} result={result} onPatch={patchDesign} />}
+          {step === 'style' && <StylePanel />}
+        </div>
+
+        <footer className="lab-actions">
+          {index > 0 && <button type="button" onClick={() => move(index - 1)}>이전</button>}
+          <button type="button" onClick={fitAll}>전부 알아서 맞추기</button>
+          {next ? (
+            <button type="button" className="lab-next" onClick={() => move(index + 1)}>
+              다음: {next.name}
+            </button>
+          ) : (
+            <button type="button" className="lab-launch" onClick={launch} disabled={!result.rocket}>
+              발사하기
+            </button>
+          )}
+        </footer>
+      </div>
+    </div>
+  )
+}
+
+// ── 미리보기와 성적표 ─────────────────────────────────────────────────────
+
+function Preview({ design, rocket, step }) {
+  const [choice, setChoice] = useState(null)
+  const [fire, setFire] = useState(false)
+  // 탐사선 단계에서는 탐사선을, 나머지 단계에서는 로켓을 먼저 보여 준다
+  // 단계를 옮기면 직접 고른 것은 잊는다
+  const shown = choice?.step === step ? choice.view : step === 'craft' ? 'craft' : 'rocket'
+  const setView = (view) => setChoice({ step, view })
+  const { patchDesign } = useLabStore.getState()
+  return (
+    <div className="lab-preview">
+      <Canvas flat dpr={[1, 2]} camera={{ position: [0, 0.15, 1.75], fov: 42 }}>
+        <ambientLight intensity={0.9} />
+        <directionalLight position={[3, 4, 5]} intensity={2.6} />
+        <directionalLight position={[-4, 1, -3]} intensity={1.1} color="#6fa8ff" />
+        <group position={[0, shown === 'craft' ? 0 : -0.5, 0]}>
+          {shown === 'craft' ? <CraftModel design={design} burning={fire} /> : rocket && <ShipModel design={design} rocket={rocket} burning={fire} />}
+        </group>
+        <OrbitControls enablePan={false} autoRotate autoRotateSpeed={1.2} minDistance={0.5} maxDistance={3} />
+      </Canvas>
+      <input
+        className="lab-name"
+        value={design.name}
+        maxLength={16}
+        placeholder="우주선 이름을 지어 주세요"
+        aria-label="우주선 이름"
+        onChange={(event) => patchDesign({ name: event.target.value })}
+      />
+      <div className="lab-preview-tools">
+        <button type="button" className={shown === 'rocket' ? 'is-active' : ''} onClick={() => setView('rocket')}>로켓</button>
+        <button type="button" className={shown === 'craft' ? 'is-active' : ''} onClick={() => setView('craft')}>탐사선</button>
+        <button type="button" className={fire ? 'is-active' : ''} aria-pressed={fire} onClick={() => setFire(!fire)}>엔진 점화</button>
+      </div>
+      {rocket && shown === 'rocket' && <span className="lab-preview-size">높이 {rocket.length.toFixed(0)} m · 이륙 무게 {tons(rocket.liftoffMass)}</span>}
+    </div>
+  )
+}
+
+const grade = (p) => (p >= 0.85 ? ['good', '아주 좋음'] : p >= 0.6 ? ['fair', '해 볼 만함'] : p >= 0.25 ? ['poor', '위험함'] : ['bad', '거의 실패'])
+
+function Scorecard({ result, design, onFix }) {
+  const timeZone = useSimStore((state) => state.timeZone)
+  const { plan, rocket, risks, probability, impossible } = result
+  if (!plan) return <div className="lab-score"><p>이 날짜와 비행 기간으로는 갈 수 있는 길이 없습니다.</p></div>
+  if (impossible) return <div className="lab-score is-bad"><p>{impossible}</p></div>
+  const [tone, word] = grade(probability)
+  const arrive = formatClock(toUT(plan.arriveJd), timeZone)
+  const top = [...risks].sort((a, b) => b.p - a.p).slice(0, 3)
+  const have = Math.min(rocket.available / (rocket.need * 1.25), 1) * 100
+  const percentText = probability > 0 && probability < 0.01 ? '1% 미만' : `${Math.round(probability * 100)}%`
+  return (
+    <div className={`lab-score is-${tone}`}>
+      <div className="lab-score-main">
+        <div>
+          <span>성공 확률</span>
+          <strong aria-live="polite">{percentText}</strong>
+          <em>{word}</em>
+        </div>
+        <dl>
+          <dt>도착지</dt>
+          <dd>{DESTINATIONS[design.destination].name} {MISSION_TYPES[design.mission].name}</dd>
+          <dt>도착 예정</dt>
+          <dd>{arrive.yearText}. {arrive.month}. {arrive.day}. {arrive.timeText}</dd>
+          <dt>비행 기간</dt>
+          <dd>{durationText(plan.arriveJd - plan.launchJd)}</dd>
+        </dl>
+      </div>
+      <div className="lab-dv" title="로켓 방정식으로 구한 값입니다">
+        <span>
+          로켓이 낼 수 있는 속도 <b>{rocket.available.toFixed(1)}</b> / 필요한 속도 <b>{rocket.need.toFixed(1)}</b> km/s
+        </span>
+        <div className="lab-dv-bar">
+          <i className={rocket.margin < 0 ? 'is-short' : ''} style={{ width: `${have}%` }} />
+          <u style={{ left: '80%' }} />
+        </div>
+      </div>
+      <ul className="lab-risks">
+        {top.map((risk) => (
+          <li key={risk.id}>
+            <span>
+              <b>{risk.title}</b> {risk.p < 0.01 ? '1% 미만' : `${Math.round(risk.p * 100)}%`}
+              {risk.p > 0.04 && <small>{risk.advice}</small>}
+            </span>
+            {risk.fix && risk.p > 0.02 && <button type="button" onClick={() => onFix(risk)}>고치기</button>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// ── 단계별 패널 ───────────────────────────────────────────────────────────
+
+const stars = (level) => `난이도 ${'★'.repeat(level)}${'☆'.repeat(5 - level)}`
+
+function GoalPanel({ design, onGoal, onPatch, onFitAll }) {
+  const destination = DESTINATIONS[design.destination]
+  return (
+    <>
+      <p className="lab-lead">어디로, 무엇을 하러 갈까요? 처음이라면 달이나 화성을 고르고 <button type="button" onClick={onFitAll}>전부 알아서 맞추기</button>를 눌러 보세요.</p>
+      <Choices label="목적지" options={list(DESTINATIONS).map((d) => ({ ...d, meta: stars(d.level) }))} value={design.destination} onChange={(id) => onGoal({ destination: id })} />
+      <Choices label="임무" options={list(MISSION_TYPES, ['flyby', 'orbit', 'land']).filter((m) => destination.missions.includes(m.id))} value={design.mission} onChange={(id) => onGoal({ mission: id })} />
+      <Slider
+        label="탑재량 (과학 장비 무게)"
+        value={design.payload}
+        min={50}
+        max={5000}
+        log
+        unit="kg"
+        hint={`무거울수록 많은 실험을 하지만 로켓이 커집니다. 비교: 뉴호라이즌스 장비 30 kg, 화성 로버 큐리오시티 900 kg, 아폴로 달 착륙선 약 4,900 kg`}
+        onChange={(payload) => onPatch({ payload: Math.round(payload) })}
+      />
+    </>
+  )
+}
+
+const toInput = (jd) => {
+  const c = jdToCalendar(jd + 1e-6)
+  return `${String(c.year).padStart(4, '0')}-${String(c.month).padStart(2, '0')}-${String(c.day).padStart(2, '0')}`
+}
+
+function LaunchPanel({ design, plan, startDay, onPatch }) {
+  const timeZone = useSimStore((state) => state.timeZone)
+  const destination = DESTINATIONS[design.destination]
+  const launch = plan && formatClock(toUT(plan.launchJd), timeZone)
+  return (
+    <>
+      <p className="lab-lead">지구와 목적지가 알맞게 놓이는 때에만 적은 연료로 갈 수 있습니다. 그때를 발사 기회라고 합니다.</p>
+      <WindowMap
+        key={`${design.destination}${design.mission}`}
+        destination={design.destination}
+        mission={design.mission}
+        startDay={startDay}
+        launchDay={design.launchDay}
+        tofDays={design.tofDays}
+        onPick={(launchDay, tofDays) => onPatch({ launchDay, tofDays })}
+      />
+      <div className="lab-row">
+        <label className="lab-date">
+          <span>발사일</span>
+          <input
+            type="date"
+            value={design.launchDay === null ? '' : toInput(design.launchDay)}
+            min={toInput(startDay)}
+            onChange={(event) => {
+              const [year, month, day] = event.target.value.split('-').map(Number)
+              if (!year || year < 1800 || year > 2900) return
+              onPatch({ launchDay: Math.max(calendarToJd({ year, month, day }), startDay) })
+            }}
+          />
+        </label>
+        <Slider
+          label="비행 기간"
+          value={design.tofDays}
+          min={destination.tof[0]}
+          max={destination.tof[1]}
+          step={destination.step}
+          format={durationText}
+          hint="짧으면 빨리 도착하지만 더 빠르게 출발하고 더 세게 멈춰야 합니다."
+          onChange={(tofDays) => onPatch({ tofDays: Number(tofDays.toFixed(2)) })}
+        />
+      </div>
+      {plan && (
+        <p className="lab-fact">
+          발사 시각은 발사장이 목적지 쪽 궤도면을 지나는 <b>{launch.month}월 {launch.day}일 {launch.timeText}</b>입니다 (지구가 돌기 때문에 날마다 정해진 때가 있습니다).
+          지구를 떠나는 데 <b>{plan.injectionDv.toFixed(2)} km/s</b>, 도착할 때 속도는 <b>{plan.arrivalSpeed.toFixed(1)} km/s</b>입니다.
+        </p>
+      )}
+      <Choices
+        label="발사장"
+        options={list(LAUNCH_SITES).map((site) => ({ ...site, meta: `${site.country} · 북위 ${site.latitude.toFixed(0)}°` }))}
+        value={design.site}
+        onChange={(site) => onPatch({ site })}
+      />
+    </>
+  )
+}
+
+const engineMeta = (engine) => `추력 ${Math.round((engine.thrustSL ?? engine.thrustVac) / 9.81).toLocaleString('ko-KR')}톤 · 효율 ${engine.ispVac}초`
+
+function RocketPanel({ design, result, experience, onPatch, onFit }) {
+  const { rocket } = result
+  const setStage = (index, changes) => onPatch({ stages: design.stages.map((stage, i) => (i === index ? { ...stage, ...changes } : stage)) })
+  const count = design.stages.length
+  const twr = rocket?.liftoffTwr ?? 0
+  return (
+    <>
+      <p className="lab-lead">
+        아랫단은 힘이, 윗단은 효율이 중요합니다. 추력 대 무게비는 1.2~1.8, 남는 속도는 필요한 속도의 3% 정도가 알맞습니다. 숫자가 어렵다면{' '}
+        <button type="button" onClick={onFit}>로켓 크기만 맞추기</button>를 누르세요.
+      </p>
+      <div className="lab-gauge" data-state={twr < 1.2 ? 'low' : twr > 1.95 ? 'high' : 'ok'}>
+        이륙할 때 추력 대 무게비 <b>{twr.toFixed(2)}</b> {twr < 1 ? '— 뜨지 못합니다' : twr < 1.2 ? '— 힘이 모자랍니다' : twr > 1.95 ? '— 너무 세게 밀어 동체에 무리가 갑니다' : '— 알맞습니다'}
+      </div>
+
+      {[...design.stages.keys()].map((i) => {
+        const stage = design.stages[i]
+        const engine = ENGINES[stage.engine]
+        const room = engineRoom(stage.engine, design.diameter)
+        const stats = rocket?.stages[i]
+        const flown = experience[stage.engine] ?? 0
+        return (
+          <section key={i} className="lab-stage">
+            <header>
+              <h3>{i + 1}단</h3>
+              {stats && <span>속도 +{stats.dv.toFixed(1)} km/s · {Math.round(stats.burnSeconds)}초 연소</span>}
+              {i === count - 1 && count > 1 && (
+                <button type="button" onClick={() => onPatch({ stages: design.stages.slice(0, -1) })}>이 단 빼기</button>
+              )}
+            </header>
+            <label className="lab-select">
+              <span>엔진</span>
+              <select value={stage.engine} onChange={(event) => setStage(i, { engine: event.target.value })}>
+                {(i === 0 ? FIRST_STAGE_ENGINES : UPPER_STAGE_ENGINES).map((id) => (
+                  <option key={id} value={id}>
+                    {ENGINES[id].name} ({ENGINES[id].maker}) — {engineMeta(ENGINES[id])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="lab-engine-note">
+              {engine.note} 연료: {FUELS[engine.fuel].name}. 1개 고장 확률 {(engine.fail * 100).toFixed(1)}%
+              {flown > 0 && ` (${flown}번 쏘아 본 경험으로 더 낮아졌습니다)`}
+            </p>
+            <div className="lab-row">
+              <Stepper label="엔진 수" value={stage.count} min={1} max={STAGE_LIMITS[i].count} onChange={(value) => setStage(i, { count: value })} />
+              <Slider label="추진제" value={stage.prop} min={STAGE_LIMITS[i].prop[0]} max={STAGE_LIMITS[i].prop[1]} log unit="톤" onChange={(prop) => setStage(i, { prop })} />
+            </div>
+            {i === 0 && stage.count > room && <p className="lab-warn">지름 {design.diameter} m에는 이 엔진이 {room}개까지 들어갑니다.</p>}
+          </section>
+        )
+      })}
+      {count < 3 && (
+        <button
+          type="button"
+          className="lab-add"
+          onClick={() => onPatch({ stages: [...design.stages, count === 1 ? { engine: 'merlinVac', count: 1, prop: 90 } : { engine: 'rl10', count: 1, prop: 15 }] })}
+        >
+          + {count + 1}단 더하기 (다 쓴 통을 버리면 더 빨라집니다)
+        </button>
+      )}
+
+      <Choices
+        label="보조 로켓"
+        compact
+        options={Object.entries(BOOSTERS).flatMap(([id, booster]) => booster.counts.map((n) => ({ id: `${id}:${n}`, name: n ? `${booster.name} ${n}개` : '없음' })))}
+        value={`${design.booster}:${design.booster === 'none' ? 0 : design.boosterCount}`}
+        onChange={(value) => {
+          const [booster, n] = value.split(':')
+          onPatch({ booster, boosterCount: Number(n) })
+        }}
+      />
+      <Choices
+        label="몸체 소재"
+        options={list(MATERIALS).map((m) => ({ ...m, meta: `탱크 무게 ${Math.round(m.mass * 100)}%` }))}
+        value={design.material}
+        onChange={(material) => onPatch({ material })}
+      />
+      <Slider
+        label="로켓 지름"
+        value={design.diameter}
+        min={DIAMETER_LIMITS[0]}
+        max={DIAMETER_LIMITS[1]}
+        step={0.1}
+        unit="m"
+        hint={rocket ? `길이는 지름의 ${rocket.slenderness.toFixed(1)}배입니다. 15배를 넘으면 휘기 쉽습니다.` : undefined}
+        onChange={(diameter) => onPatch({ diameter: Number(diameter.toFixed(1)) })}
+      />
+    </>
+  )
+}
+
+function CraftPanel({ design, result, onPatch }) {
+  const destination = DESTINATIONS[design.destination]
+  const { craft, plan } = result
+  const powerAt = (power) => power.fixed ?? (power.solar * 0.8) / (design.destination === 'moon' ? 1 : destination.sunAU) ** 2
+  return (
+    <>
+      <p className="lab-lead">로켓이 지구를 떠나보낸 뒤 혼자 여행할 탐사선입니다. 여기서 1 kg이 늘면 로켓은 수십 kg이 늘어납니다.</p>
+      {craft?.feasible && (
+        <p className="lab-fact">
+          탐사선 무게 <b>{tons(craft.wet)}</b> (그중 연료 {tons(craft.propellant)}) · 도착해서 쓸 속도 변화 <b>{craft.need.toFixed(2)} km/s</b> · 전력 <b>{Math.round(craft.powerHave)} W</b> / 필요 {Math.round(craft.powerNeed)} W
+        </p>
+      )}
+      <Choices
+        label="탐사선 엔진"
+        options={list(CRAFT_ENGINES).map((engine) => ({ ...engine, meta: `효율 ${engine.isp}초 · 엔진 ${engine.mass.toLocaleString('ko-KR')} kg` }))}
+        value={design.craftEngine}
+        onChange={(craftEngine) => onPatch({ craftEngine })}
+      />
+      <Slider label="예비 연료" value={design.reserve} min={0} max={50} unit="%" hint="가는 길을 고치느라 연료를 더 쓸 때를 대비합니다. 15% 이상이면 안심입니다." onChange={(reserve) => onPatch({ reserve })} />
+      {design.mission === 'land' && (
+        <>
+          <Choices
+            label={`착륙 방식 — ${destination.atmosphere ? `${destination.name}에는 공기가 있어 낙하산을 쓸 수 있습니다` : `${destination.name}에는 공기가 없습니다`}`}
+            options={list(LANDINGS).map((landing) => ({ ...landing, meta: `착지 한계 초속 ${landing.limit} m` }))}
+            value={design.landing}
+            onChange={(landing) => onPatch({ landing })}
+          />
+          {destination.atmosphere && plan && (
+            <Choices
+              label={`열 차폐막 — 들어갈 때 ${Math.round(craft?.heat ?? 0)} W/cm²의 열을 받습니다`}
+              compact
+              options={list(HEAT_SHIELDS).map((shield) => ({ id: shield.id, name: `${shield.name} (${shield.limit}까지)` }))}
+              value={design.heatShield}
+              onChange={(heatShield) => onPatch({ heatShield })}
+            />
+          )}
+        </>
+      )}
+      <Choices
+        label="전력"
+        options={list(POWERS).map((power) => ({ ...power, meta: `${destination.name}에서 ${Math.round(powerAt(power)).toLocaleString('ko-KR')} W · ${power.mass} kg` }))}
+        value={design.power}
+        onChange={(power) => onPatch({ power })}
+      />
+      <Choices
+        label="충돌·방사선 방호"
+        options={list(SHIELDS).map((shield) => ({ ...shield, meta: `무게 +${Math.round(shield.fraction * 100)}%` }))}
+        value={design.shield}
+        onChange={(shield) => onPatch({ shield })}
+      />
+      <Choices
+        label="예비 장비"
+        options={[
+          { id: 'yes', name: '컴퓨터·밸브를 두 벌씩', meta: '무게 +12%', note: '하나가 고장 나도 나머지로 버틴다. 몇 년씩 걸리는 여행에는 꼭 필요하다.' },
+          { id: 'no', name: '한 벌만', meta: '가장 가벼움', note: '며칠짜리 달 여행이라면 걸어 볼 만하다.' },
+        ]}
+        value={design.redundancy ? 'yes' : 'no'}
+        onChange={(value) => onPatch({ redundancy: value === 'yes' })}
+      />
+    </>
+  )
+}
